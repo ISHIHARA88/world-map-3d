@@ -1,0 +1,2016 @@
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  clamp,
+  haversineKm,
+  latLonToSheetXY,
+  latLonToVec3,
+  sheetXYToLatLon,
+  vec3ToLatLon
+} from './geo_math.js';
+
+const GLOBE_RADIUS = 10;
+
+export const PIN_ROLE_META = {
+  city: {
+    role: 'city',
+    label: '都市・首都',
+    hex: 0xe11d48,
+    bg: '#e11d48',
+    ring: '#ffe4e6',
+    svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14V4l5-2v12"/><path d="M8 7h5v7"/><path d="M5.5 6.5h.01M5.5 9.5h.01M10.5 10h.01M2 14h12"/></svg>'
+  },
+  nature: {
+    role: 'nature',
+    label: '自然・山・島',
+    hex: 0x16a34a,
+    bg: '#16a34a',
+    ring: '#dcfce7',
+    svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4.5-8 3 5 2-3 2.5 6H2z"/></svg>'
+  },
+  water: {
+    role: 'water',
+    label: '海・湖・海峡',
+    hex: 0x0284c7,
+    bg: '#0284c7',
+    ring: '#e0f2fe',
+    svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c1.5 1.2 3 1.2 4.5 0S9.5 4.8 11 6s3 1.2 3 0"/><path d="M2 10.5c1.5 1.2 3 1.2 4.5 0s3-1.2 4.5 0 3 1.2 3 0"/></svg>'
+  },
+  topic: {
+    role: 'topic',
+    label: '歴史・文化・遺産',
+    hex: 0xd97706,
+    bg: '#d97706',
+    ring: '#fef3c7',
+    svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.5 8 3l5.5 3.5H2.5z"/><path d="M4 6.5v5M8 6.5v5M12 6.5v5M2 13h12"/></svg>'
+  },
+  country: {
+    role: 'country',
+    label: '国・地域',
+    hex: 0x059669,
+    bg: '#059669',
+    ring: '#d1fae5',
+    svg: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><path d="M2.5 8h11M8 2.5a8 8 0 0 1 0 11M8 2.5a8 8 0 0 0 0 11"/></svg>'
+  }
+};
+
+/**
+ * Classifies a map item into its semantic pin visual role (shared between 3D engine & UI legend).
+ */
+export function classifyPinRole(item) {
+  if (!item) return PIN_ROLE_META.topic;
+  const bag = `${(item.tags || []).join(' ')} ${item.summary || ''} ${item.name || ''}`;
+  if (item.category === 'feature' || /世界遺産|歴史|文化|古代|遺跡|神殿|宮殿|城|条約|運河/.test(bag)) {
+    return PIN_ROLE_META.topic;
+  }
+  if (item.category === 'city') return PIN_ROLE_META.city;
+  if (item.category === 'lake' || item.category === 'ocean') return PIN_ROLE_META.water;
+  if (item.category === 'landform' || item.category === 'island') return PIN_ROLE_META.nature;
+  if (item.category === 'country') return PIN_ROLE_META.country;
+  return PIN_ROLE_META.topic;
+}
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = (err) => reject(err);
+    img.src = src;
+  });
+}
+
+/**
+ * Decodes world-atlas TopoJSON into GeoJSON MultiPolygon rings with continuous antimeridian unwrapping.
+ */
+export function decodeTopoCountries(topo, objectKey = 'countries') {
+  if (!topo || !topo.arcs || !topo.objects?.[objectKey]) return [];
+  const sx = topo.transform ? topo.transform.scale[0] : 1;
+  const sy = topo.transform ? topo.transform.scale[1] : 1;
+  const tx = topo.transform ? topo.transform.translate[0] : 0;
+  const ty = topo.transform ? topo.transform.translate[1] : 0;
+
+  const decodedArcs = topo.arcs.map((arc) => {
+    let x = 0;
+    let y = 0;
+    const pts = new Array(arc.length);
+    for (let i = 0; i < arc.length; i++) {
+      x += arc[i][0];
+      y += arc[i][1];
+      pts[i] = [x * sx + tx, y * sy + ty];
+    }
+    return pts;
+  });
+
+  const assembleRing = (arcIndices) => {
+    const raw = [];
+    for (let k = 0; k < arcIndices.length; k++) {
+      const idx = arcIndices[k];
+      const arc = idx >= 0 ? decodedArcs[idx] : decodedArcs[~idx].slice().reverse();
+      for (let j = k === 0 ? 0 : 1; j < arc.length; j++) {
+        raw.push(arc[j]);
+      }
+    }
+    if (raw.length < 3) return null;
+
+    // Unwrap continuous longitude steps so antimeridian crossings never scar the map
+    const unwrapped = new Array(raw.length);
+    let minLon = raw[0][0];
+    let maxLon = raw[0][0];
+    unwrapped[0] = [raw[0][0], raw[0][1]];
+    for (let i = 1; i < raw.length; i++) {
+      let lon = raw[i][0];
+      const prev = unwrapped[i - 1][0];
+      while (lon - prev > 180) lon -= 360;
+      while (lon - prev < -180) lon += 360;
+      unwrapped[i] = [lon, raw[i][1]];
+      if (lon < minLon) minLon = lon;
+      if (lon > maxLon) maxLon = lon;
+    }
+    return { pts: unwrapped, minLon, maxLon };
+  };
+
+  const features = [];
+  for (const geom of topo.objects[objectKey].geometries) {
+    const polysRaw = geom.type === 'Polygon' ? [geom.arcs] : geom.type === 'MultiPolygon' ? geom.arcs : [];
+    const polygons = [];
+    for (const polyArcs of polysRaw) {
+      const rings = [];
+      for (const rArcs of polyArcs) {
+        const ring = assembleRing(rArcs);
+        if (ring) rings.push(ring);
+      }
+      if (rings.length > 0) polygons.push(rings);
+    }
+    features.push({
+      id: String(geom.id || geom.properties?.id || geom.properties?.N03_001 || ''),
+      name: geom.properties?.name || geom.properties?.N03_001 || '',
+      polygons
+    });
+  }
+  return features;
+}
+
+const COUNTRY_NAMED_FILLS = {
+  '392': '#ee9b96', // Japan
+  '643': '#c4dab8', // Russia
+  '156': '#d1c4e0', // China
+  '076': '#c9dfcd', // Brazil
+  '840': '#f0cca4', // USA
+  '124': '#f0dfa8', // Canada
+  '036': '#e0c6d3', // Australia
+  '356': '#c0d6a8', // India
+  '010': '#f1f5f9', // Antarctica
+  '304': '#e2e8f0', // Greenland
+  '032': '#cde0c2', // Argentina
+  '484': '#d5dfc0', // Mexico
+  '360': '#ebd0ba', // Indonesia
+  '826': '#ebbaba', // UK
+  '250': '#d7d6ec', // France
+  '276': '#ede0b2', // Germany
+  '380': '#cce0c4', // Italy
+  '724': '#f2d9b1', // Spain
+  '012': '#ecc8c4', // Algeria
+  '434': '#d2e2c0', // Libya
+  '818': '#ded0e2', // Egypt
+  '682': '#e3d2cf', // Saudi Arabia
+  '710': '#eedab0', // South Africa
+  '554': '#c3ded0'  // New Zealand
+};
+
+const PASTEL_PALETTE = [
+  '#f2c9a6',
+  '#cee0b6',
+  '#d7c3da',
+  '#f0e0a8',
+  '#b8d8cc',
+  '#ebb9b6',
+  '#d2d7e6'
+];
+
+function getCountryColor(id, name) {
+  if (COUNTRY_NAMED_FILLS[id]) return COUNTRY_NAMED_FILLS[id];
+  let hash = 0;
+  const s = id || name || 'x';
+  for (let i = 0; i < s.length; i++) {
+    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
+  }
+  return PASTEL_PALETTE[hash % PASTEL_PALETTE.length];
+}
+
+function drawWorldFeatures(ctx, features, W, H, { fill = true, strokeStyle = '#5c6b7a', lineWidth = 1.4 } = {}) {
+  const lonToX = (lon) => ((lon + 180) / 360) * W;
+  const latToY = (lat) => ((90 - lat) / 180) * H;
+
+  const drawShiftPolygon = (rings, shiftDeg) => {
+    ctx.beginPath();
+    for (const ring of rings) {
+      const pts = ring.pts;
+      ctx.moveTo(lonToX(pts[0][0] + shiftDeg), latToY(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) {
+        ctx.lineTo(lonToX(pts[i][0] + shiftDeg), latToY(pts[i][1]));
+      }
+      ctx.closePath();
+    }
+    if (fill) ctx.fill('evenodd');
+    if (lineWidth > 0) ctx.stroke();
+  };
+
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = lineWidth;
+
+  for (const feat of features) {
+    if (fill) {
+      ctx.fillStyle = getCountryColor(feat.id, feat.name);
+      if (feat.id === '392') {
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = lineWidth * 1.45;
+      } else {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+      }
+    }
+    for (const rings of feat.polygons) {
+      const outer = rings[0];
+      drawShiftPolygon(rings, 0);
+      if (outer.minLon < -180) drawShiftPolygon(rings, 360);
+      if (outer.maxLon > 180) drawShiftPolygon(rings, -360);
+    }
+  }
+}
+
+function drawGraticuleAndReferenceLines(ctx, W, H, darkBg = false) {
+  const lonToX = (lon) => ((lon + 180) / 360) * W;
+  const latToY = (lat) => ((90 - lat) / 180) * H;
+
+  ctx.save();
+  // Standard 15-deg meridian grid + 15-deg parallels
+  ctx.strokeStyle = darkBg ? 'rgba(255, 255, 255, 0.12)' : 'rgba(51, 65, 85, 0.14)';
+  ctx.lineWidth = Math.max(1, W / 2048);
+
+  for (let lon = -165; lon <= 165; lon += 15) {
+    if (lon === 0 || lon === 135) continue;
+    const x = lonToX(lon);
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let lat = -75; lat <= 75; lat += 15) {
+    if (lat === 0) continue;
+    const y = latToY(lat);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Tropics (+23.43 / -23.43) & Polar Circles (+66.56 / -66.56)
+  ctx.setLineDash([W * 0.003, W * 0.003]);
+  ctx.strokeStyle = darkBg ? 'rgba(251, 191, 36, 0.25)' : 'rgba(180, 83, 9, 0.28)';
+  for (const lat of [23.43, -23.43, 66.56, -66.56]) {
+    const y = latToY(lat);
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Equator (0 deg) - Red line
+  ctx.setLineDash([]);
+  ctx.strokeStyle = darkBg ? 'rgba(248, 113, 113, 0.85)' : 'rgba(220, 38, 38, 0.78)';
+  ctx.lineWidth = Math.max(2.5, W / 900);
+  ctx.beginPath();
+  ctx.moveTo(0, latToY(0));
+  ctx.lineTo(W, latToY(0));
+  ctx.stroke();
+
+  // Prime Meridian (0 deg) - UTC standard
+  ctx.strokeStyle = darkBg ? 'rgba(250, 204, 21, 0.65)' : 'rgba(180, 83, 9, 0.52)';
+  ctx.lineWidth = Math.max(2, W / 1024);
+  ctx.beginPath();
+  ctx.moveTo(lonToX(0), 0);
+  ctx.lineTo(lonToX(0), H);
+  ctx.stroke();
+
+  // Japan Standard Meridian (135 deg E)
+  ctx.strokeStyle = darkBg ? 'rgba(56, 189, 248, 0.75)' : 'rgba(2, 132, 199, 0.62)';
+  ctx.beginPath();
+  ctx.moveTo(lonToX(135), 0);
+  ctx.lineTo(lonToX(135), H);
+  ctx.stroke();
+
+  // International Date Line (+/-180 deg)
+  ctx.setLineDash([W * 0.004, W * 0.003]);
+  ctx.strokeStyle = darkBg ? 'rgba(167, 139, 250, 0.6)' : 'rgba(79, 70, 229, 0.45)';
+  ctx.beginPath();
+  ctx.moveTo(2, 0);
+  ctx.lineTo(2, H);
+  ctx.moveTo(W - 2, 0);
+  ctx.lineTo(W - 2, H);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+export function resolveItemLatLon(item) {
+  if (!item) return { lat: 35.7, lon: 139.7 };
+  if (typeof item.lat === 'number' && typeof item.lon === 'number') {
+    return { lat: item.lat, lon: item.lon };
+  }
+  return sheetXYToLatLon(item.sheet, item.x, item.y);
+}
+
+const LINE_FEATURE_IDS = new Set([
+  'feat_equator',
+  'feat_dateline',
+  'feat_prime_meridian',
+  'feat_jst_meridian',
+  'feat_tropics',
+  'feat_clocks'
+]);
+
+const MAJOR_OCEAN_IDS = new Set([
+  'pacific',
+  'atlantic_l',
+  'atlantic_r',
+  'indian',
+  'arctic',
+  'southern'
+]);
+
+/**
+ * Classifies an item's visual geometry on 3D globe & desk map:
+ * - 'line': Equator, Date Line, Prime Meridian, JST Meridian, Tropics, Timezone Lines
+ * - 'area': Oceans, Seas, Gulfs, Mountain Ranges, Deserts, Plateaus, Basins, Trenches
+ * - 'point': Countries, Cities, Islands, Lakes, Individual Peaks, Canals
+ */
+export function classifyItemGeometry(item) {
+  if (!item) return { kind: 'point', radiusDeg: 2 };
+  if (LINE_FEATURE_IDS.has(item.id)) {
+    return { kind: 'line', lineId: item.id };
+  }
+  if (item.category === 'ocean') {
+    if (item.id.startsWith('canal_') || /運河/.test(item.name)) {
+      return { kind: 'point', radiusDeg: 2 };
+    }
+    if (MAJOR_OCEAN_IDS.has(item.id)) {
+      return { kind: 'area', size: 'major', radiusDeg: 22 };
+    }
+    if (/海峡|水道/.test(item.name)) {
+      return { kind: 'area', size: 'small', radiusDeg: 4.5 };
+    }
+    return { kind: 'area', size: 'medium', radiusDeg: 9.5 };
+  }
+  if (item.category === 'landform') {
+    if (/山脈|砂漠|高原|盆地|平原|台地|大平原|大地溝帯|高地|半島/.test(item.name)) {
+      return { kind: 'area', size: 'medium', radiusDeg: 8.5 };
+    }
+  }
+  return { kind: 'point', radiusDeg: 2 };
+}
+
+function drawJapaneseLabels(ctx, mapItems, W, H, darkBg = false) {
+  if (!Array.isArray(mapItems)) return;
+  const lonToX = (lon) => ((lon + 180) / 360) * W;
+  const latToY = (lat) => ((90 - lat) / 180) * H;
+  const scale = W / 4096;
+
+  // Priority order: major oceans -> countries -> major cities -> lakes/islands
+  const priorityWeight = {
+    ocean: 4,
+    country: 3,
+    city: 2,
+    island: 1,
+    lake: 1
+  };
+  const prioritized = mapItems
+    .filter((i) => i.category !== 'feature' && i.name)
+    .slice()
+    .sort((a, b) => (priorityWeight[b.category] || 0) - (priorityWeight[a.category] || 0));
+
+  // Simple bounding-box declutter grid to keep 4K typography clean and legible
+  const placedBoxes = [];
+  const collides = (bx, by, bw, bh) => {
+    for (let i = 0; i < placedBoxes.length; i++) {
+      const p = placedBoxes[i];
+      if (Math.abs(bx - p.x) * 2 < bw + p.w && Math.abs(by - p.y) * 2 < bh + p.h) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+
+  for (const item of prioritized) {
+    const { lat, lon } = resolveItemLatLon(item);
+    if (Math.abs(lat) > 80) continue;
+
+    // Strip parenthetical clarifications for concise crisp cartographic typography
+    const shortName = item.name.replace(/（[^）]*）/g, '');
+    let fontSize = Math.round(16 * scale);
+    let fill = darkBg ? '#f8fafc' : '#1e293b';
+    let halo = darkBg ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+
+    if (item.category === 'ocean') {
+      fontSize = Math.round(28 * scale);
+      fill = darkBg ? '#bae6fd' : '#0369a1';
+    } else if (item.category === 'country') {
+      fontSize = Math.round((item.id === 'ru' || item.id === 'cn' || item.id === 'us' || item.id === 'br' || item.id === 'au' || item.id === 'ca' || item.id === 'jp' ? 24 : 18) * scale);
+      fill = darkBg ? '#ffffff' : item.id === 'jp' ? '#991b1b' : '#0f172a';
+    } else if (item.category === 'city') {
+      fontSize = Math.round(14 * scale);
+      fill = darkBg ? '#fde68a' : '#334155';
+    } else {
+      fontSize = Math.round(14 * scale);
+      fill = darkBg ? '#a7f3d0' : '#0f766e';
+    }
+
+    ctx.font = `700 ${fontSize}px 'Noto Sans JP', 'Inter', sans-serif`;
+    const metrics = ctx.measureText(shortName);
+    const bw = metrics.width + 10 * scale;
+    const bh = fontSize * 1.15;
+    const x = lonToX(lon);
+    const y = latToY(lat);
+
+    if (collides(x, y, bw, bh)) continue;
+    placedBoxes.push({ x, y, w: bw, h: bh });
+
+    // City dot marker
+    if (item.category === 'city') {
+      ctx.beginPath();
+      ctx.arc(x, y - fontSize * 0.72, 2.5 * scale, 0, Math.PI * 2);
+      ctx.fillStyle = darkBg ? '#fbbf24' : '#be123c';
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = halo;
+    ctx.lineWidth = Math.max(2, 4 * scale);
+    ctx.strokeText(shortName, x, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(shortName, x, y);
+  }
+  ctx.restore();
+}
+
+/**
+ * Loads high-res vector 1:50m countries (Natural Earth) and NASA 4K Blue Marble,
+ * topography bump, and water mask to synthesize 4K (4096x2048) 360deg seamless globe textures.
+ */
+export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAniso = 8) {
+  const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
+  const targetW = !isNarrow && maxTexSize >= 4096 ? 4096 : 2048;
+  const targetH = targetW / 2;
+
+  const mkTex = (source, isColor = true) => {
+    const tex = new THREE.Texture(source);
+    tex.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(8, maxAniso || 4);
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  // Fast initial load: fetch only countries-50m.json and render crisp cartographic vector map
+  const topoJson = await fetch('./assets/countries-50m.json').then((r) => r.json());
+  const features = decodeTopoCountries(topoJson);
+
+  const vecCanvas = document.createElement('canvas');
+  vecCanvas.width = targetW;
+  vecCanvas.height = targetH;
+  const vctx = vecCanvas.getContext('2d');
+
+  const oceanGrad = vctx.createLinearGradient(0, 0, 0, targetH);
+  oceanGrad.addColorStop(0.0, '#dceaf4');
+  oceanGrad.addColorStop(0.18, '#b5d2e7');
+  oceanGrad.addColorStop(0.5, '#a8cae2');
+  oceanGrad.addColorStop(0.82, '#b5d2e7');
+  oceanGrad.addColorStop(1.0, '#dceaf4');
+  vctx.fillStyle = oceanGrad;
+  vctx.fillRect(0, 0, targetW, targetH);
+
+  drawWorldFeatures(vctx, features, targetW, targetH, {
+    fill: true,
+    strokeStyle: '#64748b',
+    lineWidth: targetW >= 4096 ? 1.5 : 1.0
+  });
+  drawGraticuleAndReferenceLines(vctx, targetW, targetH, false);
+  drawJapaneseLabels(vctx, mapItems, targetW, targetH, false);
+
+  const pack = {
+    vector4kMap: mkTex(vecCanvas, true),
+    satellite4kMap: null,
+    vector4kCanvas: vecCanvas,
+    satellite4kCanvas: null,
+    bumpMap: null,
+    roughnessMap: null,
+    nightMap: null,
+    resolutionLabel: `${targetW}×${targetH}`,
+    _satPromise: null,
+    ensureSatellitePack() {
+      if (pack.satellite4kMap) return Promise.resolve(pack);
+      if (pack._satPromise) return pack._satPromise;
+      pack._satPromise = Promise.all([
+        loadImage('./assets/earth-blue-marble.jpg'),
+        loadImage('./assets/earth-topology.png'),
+        loadImage('./assets/earth-water.png')
+      ]).then(([satImg, topoImg, waterImg]) => {
+        const satCanvas = document.createElement('canvas');
+        satCanvas.width = targetW;
+        satCanvas.height = targetH;
+        const sctx = satCanvas.getContext('2d');
+        sctx.drawImage(satImg, 0, 0, targetW, targetH);
+        drawWorldFeatures(sctx, features, targetW, targetH, {
+          fill: false,
+          strokeStyle: 'rgba(255, 255, 255, 0.42)',
+          lineWidth: targetW >= 4096 ? 1.4 : 0.9
+        });
+        drawGraticuleAndReferenceLines(sctx, targetW, targetH, true);
+        drawJapaneseLabels(sctx, mapItems, targetW, targetH, true);
+
+        const wW = waterImg.naturalWidth || 1600;
+        const wH = waterImg.naturalHeight || 800;
+        const roughCanvas = document.createElement('canvas');
+        roughCanvas.width = wW;
+        roughCanvas.height = wH;
+        const rctx = roughCanvas.getContext('2d', { willReadFrequently: true });
+        rctx.drawImage(waterImg, 0, 0, wW, wH);
+        const rImg = rctx.getImageData(0, 0, wW, wH);
+        for (let i = 0; i < rImg.data.length; i += 4) {
+          const isWater = rImg.data[i] > 128;
+          const val = isWater ? 74 : 216;
+          rImg.data[i] = val;
+          rImg.data[i + 1] = val;
+          rImg.data[i + 2] = val;
+          rImg.data[i + 3] = 255;
+        }
+        rctx.putImageData(rImg, 0, 0);
+
+        const nightCanvas = document.createElement('canvas');
+        nightCanvas.width = 2048;
+        nightCanvas.height = 1024;
+        const nctx = nightCanvas.getContext('2d');
+        nctx.fillStyle = '#000000';
+        nctx.fillRect(0, 0, 2048, 1024);
+        if (Array.isArray(mapItems)) {
+          const occupiedCells = new Set();
+          for (const item of mapItems) {
+            if (item.category !== 'city') continue;
+            const { lat, lon } = resolveItemLatLon(item);
+            const px = ((lon + 180) / 360) * 2048;
+            const py = ((90 - lat) / 180) * 1024;
+            const cellKey = `${Math.round(px / 3)}_${Math.round(py / 3)}`;
+            if (occupiedCells.has(cellKey)) continue;
+            occupiedCells.add(cellKey);
+            const isMajor = !item.id.startsWith('cx_');
+            const rad = isMajor ? 3.4 : 2.2;
+            const alpha = isMajor ? 0.82 : 0.55;
+            const g = nctx.createRadialGradient(px, py, 0, px, py, rad);
+            g.addColorStop(0, `rgba(255, 228, 150, ${alpha})`);
+            g.addColorStop(0.55, `rgba(251, 146, 60, ${alpha * 0.35})`);
+            g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            nctx.fillStyle = g;
+            nctx.beginPath();
+            nctx.arc(px, py, rad, 0, Math.PI * 2);
+            nctx.fill();
+          }
+        }
+
+        pack.satellite4kCanvas = satCanvas;
+        pack.satellite4kMap = mkTex(satCanvas, true);
+        pack.bumpMap = mkTex(topoImg, false);
+        pack.roughnessMap = mkTex(roughCanvas, false);
+        pack.nightMap = mkTex(nightCanvas, true);
+        return pack;
+      });
+      return pack._satPromise;
+    }
+  };
+  return pack;
+}
+
+/**
+ * Full-featured interactive 3D World Stage supporting:
+ * - 'globe': 4K PBR Globe (Vector 4K / Satellite 4K),
+ *            Atmosphere Rayleigh Halo, Day/Night Sun Terminator + Night Cities,
+ *            Mechanical Gyro Brass Rings, Geodesic Flight Arcs (Tokyo/Osaka),
+ *            Spring Fly-To Physics, Raycast Reverse-Lookup, and Blender GLB Loader.
+ * - 'desk3d': Unfolded 4K equirectangular world map poster on a 3D Studio Desk
+ *             with gentle relief, vertical 3D pins, and parabolic flight arches.
+ */
+export class MainWorldStage3D {
+  constructor({ canvas, viewportEl, pinLayerEl, pinOverlay, hudEl, onReversePick, onPinTap, onStatus, onAutoRotateChange, onDeskControlModeChange }) {
+    this.canvas = canvas;
+    this.controlsEl = viewportEl || canvas;
+    this.pinLayerEl = pinLayerEl || null;
+    this.pinOverlay = pinOverlay;
+    this.hudEl = hudEl;
+    this.onReversePick = onReversePick;
+    this.onPinTap = onPinTap || null;
+    this.onStatus = onStatus;
+    this.onAutoRotateChange = onAutoRotateChange;
+    this.onDeskControlModeChange = onDeskControlModeChange;
+
+    this.mode = 'globe'; // 'globe' | 'desk3d'
+    this.texStyle = 'vector4k'; // 'vector4k' | 'satellite4k'
+    this.showRings = true;
+    this.showOverlayLines = true;
+    this.autoRotate = false;
+    this.deskRotateMode = false; // In desk3d: false = Pan with drag/swipe (default), true = Tilt/Rotate
+    this.showGlb = false;
+    this.active = true;
+    this.disposed = false;
+
+    this.textures = null;
+    this.selectedItem = null;
+    this.contextAnchorItem = null;
+    this.relatedPins = [];
+    this.filteredItems = [];
+    this.showSubPins = false;
+    this.compassOrigin = 'tokyo';
+    this.jstHours = 12;
+
+    this.projectedPins = [];
+    this._pinNodes = new Map();
+    this._allInteractables = [];
+
+    this.flyTargetPos = null;
+    this.flyLookAt = new THREE.Vector3(0, 0, 0);
+    this.ripples = [];
+    this.flightProgress = 0;
+
+    this._initScene();
+  }
+
+  _initScene() {
+    try {
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.06;
+      this.renderer.shadowMap.enabled = true;
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      this.maxTexSize = this.renderer.capabilities.maxTextureSize || 4096;
+      this.maxAnisotropy = this.renderer.capabilities.getMaxAnisotropy() || 8;
+
+      this.scene = new THREE.Scene();
+      this.renderer.setClearColor(0x050911, 0);
+
+      this.camera = new THREE.PerspectiveCamera(42, 16 / 10, 0.1, 400);
+      const initCam = latLonToVec3(26, 136, 28.5, new THREE.Vector3());
+      this.camera.position.copy(initCam);
+
+      this.controls = new OrbitControls(this.camera, this.controlsEl);
+      this.controls.enableDamping = true;
+      this.controls.dampingFactor = 0.065;
+      this.controls.rotateSpeed = 0.7;
+      this.controls.zoomSpeed = 0.95;
+      this.controls.minDistance = 11.4; // Close-up 4K reading distance
+      this.controls.maxDistance = 52;
+      this.controls.enablePan = false;
+
+      this.controls.addEventListener('start', () => {
+        this.flyTargetPos = null;
+        if (this.autoRotate) this.setAutoRotate(false);
+      });
+
+      this._setupLights();
+      this._buildGlobeGroup();
+      this._buildDeskGroup();
+      this._buildGlbGroup();
+      this._bindInteractions();
+
+      const ro = new ResizeObserver(() => this.resize());
+      if (this.canvas.parentElement) ro.observe(this.canvas.parentElement);
+      this.resize();
+      this._loop();
+    } catch (err) {
+      console.error('MainWorldStage3D init error:', err);
+      this.disposed = true;
+      if (this.onStatus) this.onStatus('WebGL 3D初期化エラー（2D写真ビューをご利用ください）');
+    }
+  }
+
+  _setupLights() {
+    this.ambientLight = new THREE.AmbientLight(0xdbeafe, 0.78);
+    this.scene.add(this.ambientLight);
+
+    this.hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.65);
+    this.scene.add(this.hemiLight);
+
+    this.sunLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
+    this.sunLight.position.set(25, 8, 25);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(1024, 1024);
+    this.scene.add(this.sunLight);
+
+    this.rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+    this.rimLight.position.set(-22, -10, -18);
+    this.scene.add(this.rimLight);
+
+    // Dedicated bright overhead studio light for 3D Desk Atlas mode (independent of JST night time)
+    this.deskStudioLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    this.deskStudioLight.position.set(2, 28, 12);
+    this.deskStudioLight.visible = false;
+    this.scene.add(this.deskStudioLight);
+
+    this.sunDirUniform = { value: new THREE.Vector3(1, 0.2, 0).normalize() };
+  }
+
+  _buildGlobeGroup() {
+    this.globeGroup = new THREE.Group();
+    this.scene.add(this.globeGroup);
+
+    // 128x128 smooth high-resolution sphere mesh
+    const sphereGeo = new THREE.SphereGeometry(GLOBE_RADIUS, 128, 128);
+    this.earthMat = new THREE.MeshStandardMaterial({
+      color: 0xa8cae2,
+      roughness: 0.7,
+      metalness: 0.05,
+      bumpScale: 0.12
+    });
+    this.earthMesh = new THREE.Mesh(sphereGeo, this.earthMat);
+    this.globeGroup.add(this.earthMesh);
+
+    const nightGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.003, 72, 72);
+    this.nightShaderMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uNightMap: { value: null },
+        uSunDir: this.sunDirUniform,
+        uOpacity: { value: 0.85 }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uNightMap;
+        uniform vec3 uSunDir;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        void main() {
+          float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float nightMask = smoothstep(0.10, -0.30, ndl);
+          vec4 c = texture2D(uNightMap, vUv);
+          gl_FragColor = vec4(c.rgb * nightMask * 1.45, c.a * nightMask * uOpacity);
+        }
+      `
+    });
+    this.nightMesh = new THREE.Mesh(nightGeo, this.nightShaderMat);
+    this.nightMesh.visible = false;
+    this.globeGroup.add(this.nightMesh);
+
+    // Atmospheric Fresnel Rim Glow
+    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.05, 64, 64);
+    const atmoMat = new THREE.ShaderMaterial({
+      transparent: true,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      uniforms: { uColor: { value: new THREE.Color(0x38bdf8) } },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vNormal = normalize(normalMatrix * normal);
+          vViewPos = -mvPos.xyz;
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          float viewDot = dot(normalize(vNormal), normalize(vViewPos));
+          float rim = pow(clamp(0.66 - viewDot, 0.0, 1.0), 3.0);
+          gl_FragColor = vec4(uColor, rim * 0.72);
+        }
+      `
+    });
+    this.atmoMesh = new THREE.Mesh(atmoGeo, atmoMat);
+    this.globeGroup.add(this.atmoMesh);
+
+    // Mechanical Brass / Titanium Gimbal Rings
+    this.ringsGroup = new THREE.Group();
+    this.globeGroup.add(this.ringsGroup);
+
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.88, roughness: 0.24 });
+    const titaniumMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.82, roughness: 0.34 });
+    const limeEmissiveMat = new THREE.MeshStandardMaterial({
+      color: 0x84cc16,
+      emissive: 0x4d7c0f,
+      emissiveIntensity: 0.85,
+      metalness: 0.4,
+      roughness: 0.3
+    });
+
+    const merRing = new THREE.Mesh(new THREE.TorusGeometry(11.15, 0.06, 16, 128), brassMat);
+    this.ringsGroup.add(merRing);
+
+    this.eqRing = new THREE.Mesh(new THREE.TorusGeometry(10.65, 0.038, 12, 128), titaniumMat);
+    this.eqRing.rotation.x = Math.PI / 2;
+    this.ringsGroup.add(this.eqRing);
+
+    const tickGeo = new THREE.BoxGeometry(0.055, 0.055, 0.3);
+    for (let h = 0; h < 24; h++) {
+      const ang = (h / 24) * Math.PI * 2;
+      const tick = new THREE.Mesh(tickGeo, h % 6 === 0 ? limeEmissiveMat : brassMat);
+      tick.position.set(Math.cos(ang) * 10.65, 0, Math.sin(ang) * 10.65);
+      tick.rotation.y = -ang + Math.PI / 2;
+      this.ringsGroup.add(tick);
+    }
+
+    this.globeOverlayGroup = new THREE.Group();
+    this.globeGroup.add(this.globeOverlayGroup);
+  }
+
+  _buildDeskGroup() {
+    this.deskGroup = new THREE.Group();
+    this.deskGroup.visible = false;
+    this.scene.add(this.deskGroup);
+
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(28.5, 0.8, 18.8),
+      new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.65, metalness: 0.12 })
+    );
+    slab.position.set(0, -0.46, 0);
+    slab.receiveShadow = true;
+    this.deskGroup.add(slab);
+
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(29.0, 0.3, 19.3),
+      new THREE.MeshStandardMaterial({ color: 0xb48a28, roughness: 0.3, metalness: 0.82 })
+    );
+    trim.position.set(0, -0.68, 0);
+    this.deskGroup.add(trim);
+
+    // 1) Crisp 4K Equirectangular Unfolded Desk Poster (active for vector4k / satellite4k)
+    const posterGeo = new THREE.PlaneGeometry(25.6, 12.8, 48, 24);
+    posterGeo.rotateX(-Math.PI / 2);
+    const pPos = posterGeo.attributes.position;
+    for (let i = 0; i < pPos.count; i++) {
+      const u = (pPos.getX(i) + 12.8) / 25.6;
+      const v = (pPos.getZ(i) + 6.4) / 12.8;
+      pPos.setY(i, 0.08 + Math.sin(u * Math.PI * 4) * 0.025 + Math.sin(v * Math.PI * 2) * 0.02);
+    }
+    posterGeo.computeVertexNormals();
+    this.desk4kMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.0 });
+    this.desk4kMesh = new THREE.Mesh(posterGeo, this.desk4kMat);
+    this.desk4kMesh.receiveShadow = true;
+    this.deskGroup.add(this.desk4kMesh);
+
+    this.deskOverlayGroup = new THREE.Group();
+    this.deskGroup.add(this.deskOverlayGroup);
+  }
+
+  _buildGlbGroup() {
+    this.glbGroup = new THREE.Group();
+    this.glbGroup.visible = false;
+    this.scene.add(this.glbGroup);
+    this.hasCustomGlb = false;
+  }
+
+  setTextures(pack) {
+    this.textures = pack;
+    if (this.disposed) return;
+
+    this.earthMat.color.setHex(0xffffff);
+    if (pack.bumpMap) this.earthMat.bumpMap = pack.bumpMap;
+    if (pack.roughnessMap) this.earthMat.roughnessMap = pack.roughnessMap;
+    if (pack.nightMap) this.nightShaderMat.uniforms.uNightMap.value = pack.nightMap;
+
+    this._applyGlobeTextureStyle();
+  }
+
+  setTextureStyle(style) {
+    this.texStyle = style;
+    if (style === 'satellite4k' && this.textures && !this.textures.satellite4kMap && this.textures.ensureSatellitePack) {
+      this.textures.ensureSatellitePack().then((pack) => {
+        if (this.disposed || !this.textures) return;
+        this.earthMat.bumpMap = pack.bumpMap;
+        this.earthMat.roughnessMap = pack.roughnessMap;
+        this.nightShaderMat.uniforms.uNightMap.value = pack.nightMap;
+        this._applyGlobeTextureStyle();
+      });
+      return;
+    }
+    this._applyGlobeTextureStyle();
+  }
+
+  _applyGlobeTextureStyle() {
+    if (!this.textures || this.disposed) return;
+    const isSat = this.texStyle === 'satellite4k' && Boolean(this.textures.satellite4kMap);
+    if (this.nightMesh) {
+      this.nightMesh.visible = isSat;
+    }
+    if (isSat) {
+      this.earthMat.map = this.textures.satellite4kMap;
+      this.earthMat.bumpScale = 0.36;
+      this.earthMat.roughness = 0.92;
+      this.desk4kMat.map = this.textures.satellite4kMap;
+      this.desk4kMesh.visible = true;
+      if (this.mode === 'globe' && this.ambientLight) this.ambientLight.intensity = 0.72;
+    } else {
+      // vector4k (default): crisp bright cartographic map without distracting night city dots
+      this.earthMat.map = this.textures.vector4kMap;
+      this.earthMat.bumpScale = 0.12;
+      this.earthMat.roughness = 0.82;
+      this.desk4kMat.map = this.textures.vector4kMap;
+      this.desk4kMesh.visible = true;
+      if (this.mode === 'globe' && this.ambientLight) this.ambientLight.intensity = 1.05;
+    }
+    this.earthMat.needsUpdate = true;
+    this.desk4kMat.needsUpdate = true;
+    if (this.mode === 'desk3d') this._rebuildOverlays();
+  }
+
+  setShowRings(show) {
+    this.showRings = Boolean(show);
+    if (this.ringsGroup) this.ringsGroup.visible = this.showRings;
+  }
+
+  setShowOverlayLines(show) {
+    this.showOverlayLines = Boolean(show);
+    this._rebuildOverlays();
+  }
+
+  setAutoRotate(enabled) {
+    this.autoRotate = enabled;
+    if (this.onAutoRotateChange) this.onAutoRotateChange(enabled);
+  }
+
+  setDeskRotateMode(enabled) {
+    this.deskRotateMode = Boolean(enabled);
+    if (this.mode === 'desk3d') {
+      this._applyDeskControlMode();
+    }
+    if (this.onDeskControlModeChange) {
+      this.onDeskControlModeChange(this.deskRotateMode);
+    }
+  }
+
+  _applyDeskControlMode() {
+    if (!this.controls) return;
+    if (this.mode === 'desk3d') {
+      this.controls.enablePan = true;
+      this.controls.screenSpacePanning = false;
+      this.controls.panSpeed = 1.05;
+      this.controls.minDistance = 4.5;
+      this.controls.maxDistance = 48;
+      this.controls.minPolarAngle = 0.04;
+      this.controls.maxPolarAngle = Math.PI * 0.44;
+      if (this.deskRotateMode) {
+        this.controls.mouseButtons = {
+          LEFT: THREE.MOUSE.ROTATE,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT: THREE.MOUSE.PAN
+        };
+        this.controls.touches = {
+          ONE: THREE.TOUCH.ROTATE,
+          TWO: THREE.TOUCH.DOLLY_PAN
+        };
+      } else {
+        // Default on flat desk map: drag / 1-finger swipe moves the map cleanly in all directions
+        this.controls.mouseButtons = {
+          LEFT: THREE.MOUSE.PAN,
+          MIDDLE: THREE.MOUSE.DOLLY,
+          RIGHT: THREE.MOUSE.ROTATE
+        };
+        this.controls.touches = {
+          ONE: THREE.TOUCH.PAN,
+          TWO: THREE.TOUCH.DOLLY_PAN
+        };
+      }
+    } else {
+      this.controls.enablePan = false;
+      this.controls.screenSpacePanning = true;
+      this.controls.minDistance = 11.4;
+      this.controls.maxDistance = 52;
+      this.controls.minPolarAngle = 0.01;
+      this.controls.maxPolarAngle = Math.PI - 0.01;
+      this.controls.mouseButtons = {
+        LEFT: THREE.MOUSE.ROTATE,
+        MIDDLE: THREE.MOUSE.DOLLY,
+        RIGHT: THREE.MOUSE.PAN
+      };
+      this.controls.touches = {
+        ONE: THREE.TOUCH.ROTATE,
+        TWO: THREE.TOUCH.DOLLY_PAN
+      };
+    }
+  }
+
+  setStageMode(mode) {
+    if (mode !== 'globe' && mode !== 'desk3d') return;
+    const changed = this.mode !== mode;
+    this.mode = mode;
+
+    this.globeGroup.visible = mode === 'globe' && !this.showGlb;
+    this.glbGroup.visible = mode === 'globe' && this.showGlb && this.hasCustomGlb;
+    this.deskGroup.visible = mode === 'desk3d';
+
+    this._applyDeskControlMode();
+
+    if (mode === 'desk3d') {
+      this.deskStudioLight.visible = true;
+      this.ambientLight.intensity = 1.32;
+      this.sunLight.position.set(10, 24, 14);
+      if (changed) {
+        if (this.selectedItem) {
+          this._flyToDeskItem(this.selectedItem, true);
+        } else {
+          this.resetDeskOverview();
+        }
+      }
+    } else {
+      this.deskStudioLight.visible = false;
+      this.ambientLight.intensity = this.texStyle === 'satellite4k' ? 0.72 : 1.05;
+      this.setJstHours(this.jstHours);
+      if (changed && this.selectedItem) {
+        this.flyToItem(this.selectedItem, false);
+      } else if (changed) {
+        this.flyLookAt.set(0, 0, 0);
+        this.flyTargetPos = latLonToVec3(26, 136, 28.5, new THREE.Vector3());
+      }
+    }
+    this._rebuildOverlays();
+  }
+
+  setActive(active) {
+    this.active = active;
+    if (active) this.resize();
+  }
+
+  setJstHours(jstHours) {
+    this.jstHours = jstHours;
+    if (this.disposed) return;
+    const utcHours = ((jstHours - 9) % 24 + 24) % 24;
+    const sunLon = (12 - utcHours) * 15;
+    const sunLat = 15;
+    const v = latLonToVec3(sunLat, sunLon, 34, new THREE.Vector3());
+    if (this.mode !== 'desk3d') {
+      this.sunLight.position.copy(v);
+    }
+    this.sunDirUniform.value.copy(v).normalize();
+  }
+
+  updateSelection({ selectedItem, contextAnchorItem = null, relatedPins = [], filteredItems, showSubPins = false, compassOrigin, shouldFly = true }) {
+    this.selectedItem = selectedItem || null;
+    this.contextAnchorItem = contextAnchorItem || selectedItem || null;
+    this.relatedPins = Array.isArray(relatedPins) ? relatedPins : [];
+    this.filteredItems = filteredItems || [];
+    this.showSubPins = Boolean(showSubPins);
+    this.compassOrigin = compassOrigin || 'tokyo';
+    this._rebuildOverlays();
+    if (shouldFly && this.selectedItem && this.mode === 'globe') {
+      this.flyToItem(this.selectedItem);
+    } else if (shouldFly && this.selectedItem && this.mode === 'desk3d') {
+      this._flyToDeskItem(this.selectedItem);
+    } else if (shouldFly && !this.selectedItem) {
+      this.resetWorldOverview();
+    }
+  }
+
+  /**
+   * Pulls the camera smoothly back to show the full world overview in whichever stage mode is active.
+   */
+  resetWorldOverview() {
+    if (this.disposed) return;
+    if (this.mode === 'desk3d') {
+      this.resetDeskOverview();
+      return;
+    }
+    const aspect = this.camera ? this.camera.aspect : 1.5;
+    const dist = aspect < 1.15 ? 36.5 : 30.0;
+    let lat = 24;
+    let lon = 138;
+    if (this.camera && this.camera.position.lengthSq() > 1) {
+      const curGeo = vec3ToLatLon(this.camera.position);
+      lat = clamp(curGeo.lat * 0.4 + 14, -45, 55);
+      lon = curGeo.lon;
+    }
+    this.flyLookAt.set(0, 0, 0);
+    this.flyTargetPos = latLonToVec3(lat, lon, dist, new THREE.Vector3());
+  }
+
+  flyToItem(item, gentle = false) {
+    if (!item || this.disposed) return;
+    if (this.autoRotate) this.setAutoRotate(false);
+    const { lat, lon } = resolveItemLatLon(item);
+    const aspect = this.camera ? this.camera.aspect : 1.5;
+    const aspectPad = aspect < 1.15 ? 34.0 : 27.0;
+    const dist = gentle ? aspectPad + 3.5 : aspectPad;
+    const target = latLonToVec3(clamp(lat * 0.85, -70, 70), lon, dist, new THREE.Vector3());
+    this.flyLookAt.set(0, 0, 0);
+    this.flyTargetPos = target;
+  }
+
+  flyToLatLon(lat, lon) {
+    if (this.disposed) return;
+    if (this.mode !== 'globe') this.setStageMode('globe');
+    if (this.autoRotate) this.setAutoRotate(false);
+    const aspect = this.camera ? this.camera.aspect : 1.5;
+    const dist = aspect < 1.15 ? 32.0 : 25.5;
+    this.flyLookAt.set(0, 0, 0);
+    this.flyTargetPos = latLonToVec3(clamp(lat * 0.88, -70, 70), lon, dist, new THREE.Vector3());
+  }
+
+  resetDeskOverview() {
+    if (this.disposed) return;
+    const aspect = this.camera ? this.camera.aspect : 1.5;
+    const vFovRad = ((this.camera ? this.camera.fov : 42) * Math.PI) / 180;
+    const hTan = Math.tan(vFovRad / 2) * Math.max(aspect, 0.7);
+    const camH = clamp(Math.max(27.0 / (2 * hTan), 15.0 / (2 * Math.tan(vFovRad / 2)), 20.0), 18.0, 44.0);
+    this.flyLookAt.set(0, 0.1, 0);
+    this.flyTargetPos = new THREE.Vector3(0, camH, camH * 0.28);
+  }
+
+  resetDeskTopDown() {
+    if (this.disposed || this.mode !== 'desk3d') return;
+    const curTarget = this.controls.target.clone();
+    const curDist = clamp(this.camera.position.distanceTo(curTarget), 10, 42);
+    this.flyLookAt.set(curTarget.x, 0.1, curTarget.z);
+    this.flyTargetPos = new THREE.Vector3(curTarget.x, curDist, curTarget.z + 0.8);
+  }
+
+  _flyToDeskItem(item, immediateSnap = false) {
+    if (!item || this.disposed) return;
+    const geom = classifyItemGeometry(item);
+    const originCoords = { lat: 35.69, lon: 139.69 };
+    const dOrig = this._deskCoordsForItem(originCoords);
+    const dSel = this._deskCoordsForItem(item);
+    const selGeo = resolveItemLatLon(item);
+    const distKm = haversineKm(originCoords.lat, originCoords.lon, selGeo.lat, selGeo.lon);
+
+    const aspect = this.camera ? this.camera.aspect : 1.5;
+    const vFovRad = ((this.camera ? this.camera.fov : 42) * Math.PI) / 180;
+    const vTan = Math.tan(vFovRad / 2);
+    const hTan = vTan * Math.max(aspect, 0.68);
+
+    let targetLookAt;
+    let targetCamPos;
+
+    if (geom.kind === 'line') {
+      // Reference lines span across the globe; pull back to show the full world sheet
+      const camH = clamp(Math.max(27.5 / (2 * hTan), 15.5 / (2 * vTan), 21.0), 19.0, 44.0);
+      targetLookAt = new THREE.Vector3(0, 0.12, 0);
+      targetCamPos = new THREE.Vector3(0, camH, camH * 0.25);
+    } else if (distKm <= 220 && item.category !== 'ocean') {
+      // Japan / Tokyo selected: show wide view framing Japan and surrounding world
+      const camH = clamp(Math.max(24.0 / (2 * hTan), 14.0 / (2 * vTan), 18.0), 17.0, 40.0);
+      targetLookAt = new THREE.Vector3(clamp(dOrig.x * 0.35, -6, 6), 0.12, dOrig.z * 0.4);
+      targetCamPos = new THREE.Vector3(targetLookAt.x, camH, targetLookAt.z + camH * 0.26);
+    } else {
+      // Wide framing showing BOTH Japan (origin) and the selected country/city/area together
+      const midX = (dOrig.x + dSel.x) * 0.5;
+      const midZ = (dOrig.z + dSel.z) * 0.5;
+      const areaPad = geom.kind === 'area' ? (geom.size === 'major' ? 5.5 : 2.5) : 0;
+      const spanX = Math.max(7.5, Math.abs(dOrig.x - dSel.x) * 1.38 + 3.6 + areaPad);
+      const spanZ = Math.max(5.5, Math.abs(dOrig.z - dSel.z) * 1.48 + 3.2 + areaPad);
+      const hForX = spanX / (2 * hTan);
+      const hForZ = spanZ / (2 * vTan);
+      const camH = clamp(Math.max(hForX, hForZ, 12.5), 12.5, 44.0);
+      targetLookAt = new THREE.Vector3(clamp(midX, -10.5, 10.5), 0.12, clamp(midZ, -5.5, 5.5));
+      targetCamPos = new THREE.Vector3(targetLookAt.x, camH, targetLookAt.z + camH * 0.26);
+    }
+
+    if (immediateSnap) {
+      this.flyTargetPos = null;
+      this.controls.target.copy(targetLookAt);
+      this.camera.position.copy(targetCamPos);
+      this.controls.update();
+    } else {
+      this.flyLookAt.copy(targetLookAt);
+      this.flyTargetPos = targetCamPos;
+    }
+  }
+
+  _deskCoordsForItem(item) {
+    // 4K Unfolded Equirectangular Desk Poster (25.6 x 12.8)
+    const { lat, lon } = resolveItemLatLon(item);
+    const x = (lon / 180) * 12.8;
+    const z = -(lat / 90) * 6.4;
+    return new THREE.Vector3(x, 0.14, z);
+  }
+
+  _clearGroup(group) {
+    while (group.children.length > 0) {
+      const ch = group.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material && !ch.userData.sharedMat) {
+        if (Array.isArray(ch.material)) ch.material.forEach((m) => m.dispose());
+        else ch.material.dispose();
+      }
+    }
+  }
+
+  _addGlobeLatLine(latDeg, color, tubeRadius = 0.055) {
+    const r = (GLOBE_RADIUS + 0.07) * Math.cos((latDeg * Math.PI) / 180);
+    const y = (GLOBE_RADIUS + 0.07) * Math.sin((latDeg * Math.PI) / 180);
+    const torus = new THREE.Mesh(
+      new THREE.TorusGeometry(r, tubeRadius, 12, 128),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 })
+    );
+    torus.rotation.x = Math.PI / 2;
+    torus.position.y = y;
+    this.globeOverlayGroup.add(torus);
+  }
+
+  _addGlobeLonLine(lonDeg, color, tubeRadius = 0.055) {
+    const pts = [];
+    for (let lat = -88; lat <= 88; lat += 4) {
+      pts.push(latLonToVec3(lat, lonDeg, GLOBE_RADIUS + 0.07, new THREE.Vector3()));
+    }
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const mesh = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 64, tubeRadius, 8, false),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 })
+    );
+    this.globeOverlayGroup.add(mesh);
+  }
+
+  _addDeskLineSegment(x1, z1, x2, z2, color, radius = 0.055) {
+    const curve = new THREE.LineCurve3(new THREE.Vector3(x1, 0.16, z1), new THREE.Vector3(x2, 0.16, z2));
+    const mesh = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 12, radius, 8, false),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92 })
+    );
+    this.deskOverlayGroup.add(mesh);
+  }
+
+  _drawLineFeature(lineId) {
+    if (lineId === 'feat_equator') {
+      this._addGlobeLatLine(0, 0xef4444, 0.072);
+      this._addDeskLineSegment(-12.8, 0, 12.8, 0, 0xef4444, 0.075);
+    } else if (lineId === 'feat_prime_meridian') {
+      this._addGlobeLonLine(0, 0xfacc15, 0.065);
+      this._addDeskLineSegment(0, -6.4, 0, 6.4, 0xfacc15, 0.07);
+    } else if (lineId === 'feat_jst_meridian') {
+      this._addGlobeLonLine(135, 0x0ea5e9, 0.065);
+      const x135 = (135 / 180) * 12.8;
+      this._addDeskLineSegment(x135, -6.4, x135, 6.4, 0x0ea5e9, 0.07);
+    } else if (lineId === 'feat_dateline') {
+      this._addGlobeLonLine(180, 0xa78bfa, 0.065);
+      this._addDeskLineSegment(-12.8, -6.4, -12.8, 6.4, 0xa78bfa, 0.07);
+      this._addDeskLineSegment(12.8, -6.4, 12.8, 6.4, 0xa78bfa, 0.07);
+    } else if (lineId === 'feat_tropics') {
+      this._addGlobeLatLine(23.43, 0xf59e0b, 0.055);
+      this._addGlobeLatLine(-23.43, 0xf59e0b, 0.055);
+      const zT = (23.43 / 90) * 6.4;
+      this._addDeskLineSegment(-12.8, -zT, 12.8, -zT, 0xf59e0b, 0.06);
+      this._addDeskLineSegment(-12.8, zT, 12.8, zT, 0xf59e0b, 0.06);
+    } else if (lineId === 'feat_clocks') {
+      for (let lon = -165; lon <= 180; lon += 15) {
+        const col = lon === 0 ? 0xfacc15 : lon === 135 ? 0x0ea5e9 : 0x38bdf8;
+        this._addGlobeLonLine(lon, col, lon === 0 || lon === 135 ? 0.055 : 0.028);
+        const lx = (lon / 180) * 12.8;
+        this._addDeskLineSegment(lx, -6.4, lx, 6.4, col, lon === 0 || lon === 135 ? 0.06 : 0.028);
+      }
+    }
+  }
+
+  _drawGlobeAreaPatch(lat, lon, radiusDeg, color) {
+    const thetaMax = clamp((radiusDeg * Math.PI) / 180, 0.05, 0.55);
+    const capGeo = new THREE.SphereGeometry(GLOBE_RADIUS + 0.055, 36, 16, 0, Math.PI * 2, 0, thetaMax);
+    const capMat = new THREE.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity: 0.28,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const capMesh = new THREE.Mesh(capGeo, capMat);
+    const surfNorm = latLonToVec3(lat, lon, 1, new THREE.Vector3()).normalize();
+    capMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), surfNorm);
+    this.globeOverlayGroup.add(capMesh);
+
+    const ringR = (GLOBE_RADIUS + 0.07) * Math.sin(thetaMax);
+    const ringDist = (GLOBE_RADIUS + 0.07) * Math.cos(thetaMax);
+    const ringGeo = new THREE.RingGeometry(Math.max(0.1, ringR - 0.14), ringR, 48);
+    const ringMesh = new THREE.Mesh(
+      ringGeo,
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    ringMesh.position.copy(surfNorm.clone().multiplyScalar(ringDist));
+    ringMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), surfNorm);
+    this.globeOverlayGroup.add(ringMesh);
+  }
+
+  _drawDeskAreaPatch(dp, radiusDeg, color) {
+    const rDesk = clamp((radiusDeg / 180) * 12.8, 0.55, 4.4);
+    const fillMesh = new THREE.Mesh(
+      new THREE.CircleGeometry(rDesk, 48),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })
+    );
+    fillMesh.rotation.x = -Math.PI / 2;
+    fillMesh.position.set(dp.x, 0.13, dp.z);
+    this.deskOverlayGroup.add(fillMesh);
+
+    const ringMesh = new THREE.Mesh(
+      new THREE.RingGeometry(Math.max(0.2, rDesk - 0.14), rDesk, 48),
+      new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+    );
+    ringMesh.rotation.x = -Math.PI / 2;
+    ringMesh.position.set(dp.x, 0.14, dp.z);
+    this.deskOverlayGroup.add(ringMesh);
+  }
+
+  _addDashedConnectionGlobe(fromLatLon, toLatLon, color = 0xfef08a) {
+    const startNorm = latLonToVec3(fromLatLon.lat, fromLatLon.lon, 1, new THREE.Vector3()).normalize();
+    const endNorm = latLonToVec3(toLatLon.lat, toLatLon.lon, 1, new THREE.Vector3()).normalize();
+    const angle = Math.acos(clamp(startNorm.dot(endNorm), -1, 1));
+    if (angle < 0.008) return;
+    const steps = 28;
+    const pts = [];
+    const peakLift = clamp(angle * 1.15, 0.14, 1.35);
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const p = new THREE.Vector3().lerpVectors(startNorm, endNorm, t);
+      if (p.lengthSq() < 1e-6) p.set(0, 1, 0);
+      p.normalize();
+      const elev = Math.sin(t * Math.PI) * peakLift;
+      p.multiplyScalar(GLOBE_RADIUS + 0.08 + elev);
+      pts.push(p);
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineDashedMaterial({
+      color,
+      dashSize: 0.24,
+      gapSize: 0.16,
+      transparent: true,
+      opacity: 0.72
+    });
+    const line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    this.globeOverlayGroup.add(line);
+  }
+
+  _addDashedConnectionDesk(dFrom, dTo, color = 0xf59e0b) {
+    const span = dFrom.distanceTo(dTo);
+    if (span < 0.08) return;
+    const mid = new THREE.Vector3().lerpVectors(dFrom, dTo, 0.5);
+    mid.y += clamp(span * 0.08, 0.18, 0.85);
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(dFrom.x, dFrom.y + 0.04, dFrom.z),
+      mid,
+      new THREE.Vector3(dTo.x, dTo.y + 0.04, dTo.z)
+    );
+    const pts = curve.getPoints(24);
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineDashedMaterial({
+      color,
+      dashSize: 0.22,
+      gapSize: 0.14,
+      transparent: true,
+      opacity: 0.78
+    });
+    const line = new THREE.Line(geo, mat);
+    line.computeLineDistances();
+    this.deskOverlayGroup.add(line);
+  }
+
+  _rebuildOverlays() {
+    if (this.disposed) return;
+    this._clearGroup(this.globeOverlayGroup);
+    this._clearGroup(this.deskOverlayGroup);
+    this.flightCurve = null;
+    this.flightPulseMesh = null;
+    this.deskFlightCurve = null;
+    this.deskPulseMesh = null;
+
+    if (!this.selectedItem) {
+      if (this.hudEl) {
+        this.hudEl.textContent = '世界全体';
+      }
+      this._updateScreenLabel();
+      return;
+    }
+
+    const sel = this.selectedItem;
+    const selGeo = resolveItemLatLon(sel);
+    const selGeom = classifyItemGeometry(sel);
+    const isBroadArea = selGeom.kind === 'area' || selGeom.kind === 'line';
+
+    // Standardize Japan origin on Tokyo cleanly
+    const originCoords = { sheet: 'right', x: 88.8, y: 45.2, lat: 35.69, lon: 139.69, name: '日本（東京）' };
+    const origGeo = { lat: originCoords.lat, lon: originCoords.lon };
+    const distKm = Math.round(haversineKm(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
+
+    // Draw subtle category-colored base dots & dashed relational lines for relatedPins
+    const anchor = this.contextAnchorItem || sel;
+    const anchorGeo = resolveItemLatLon(anchor);
+    const dAnchorPos = this._deskCoordsForItem(anchor);
+    const relatedIds = new Set();
+
+    if (this.relatedPins.length > 0) {
+      const baseDotGeo = new THREE.SphereGeometry(0.068, 10, 10);
+      for (const rel of this.relatedPins) {
+        if (!rel || rel.id === sel.id) continue;
+        relatedIds.add(rel.id);
+        const rGeo = resolveItemLatLon(rel);
+        const roleMeta = classifyPinRole(rel);
+        const relPos = latLonToVec3(rGeo.lat, rGeo.lon, GLOBE_RADIUS + 0.08, new THREE.Vector3());
+        const dotMat = new THREE.MeshBasicMaterial({ color: roleMeta.hex });
+        const relDot = new THREE.Mesh(baseDotGeo, dotMat);
+        relDot.position.copy(relPos);
+        this.globeOverlayGroup.add(relDot);
+
+        const dRel = this._deskCoordsForItem(rel);
+        const dDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.062, 10, 10),
+          new THREE.MeshBasicMaterial({ color: roleMeta.hex })
+        );
+        dDot.position.set(dRel.x, dRel.y + 0.05, dRel.z);
+        this.deskOverlayGroup.add(dDot);
+
+        if (this.showOverlayLines && rel.id !== anchor.id) {
+          this._addDashedConnectionGlobe(anchorGeo, rGeo, 0xfef08a);
+          this._addDashedConnectionDesk(dAnchorPos, dRel, 0xf59e0b);
+        }
+      }
+      baseDotGeo.dispose();
+    }
+
+    // Subtle terrain dots when filtering/theming/nearby search is active (without cluttering view)
+    if (this.showSubPins && this.filteredItems.length > 1) {
+      const maxPins = 60;
+      const step = this.filteredItems.length > maxPins ? Math.ceil(this.filteredItems.length / maxPins) : 1;
+      const subDotGeo = new THREE.SphereGeometry(0.075, 8, 8);
+      for (let idx = 0; idx < this.filteredItems.length; idx += step) {
+        const item = this.filteredItems[idx];
+        if (item.id === sel.id || relatedIds.has(item.id)) continue;
+        const gKind = classifyItemGeometry(item).kind;
+        if (gKind === 'line') continue;
+        const { lat, lon } = resolveItemLatLon(item);
+        const roleMeta = classifyPinRole(item);
+        const pos = latLonToVec3(lat, lon, GLOBE_RADIUS + 0.08, new THREE.Vector3());
+        const m = new THREE.Mesh(subDotGeo, new THREE.MeshBasicMaterial({ color: roleMeta.hex }));
+        m.position.copy(pos);
+        this.globeOverlayGroup.add(m);
+
+        const dp = this._deskCoordsForItem(item);
+        const dm = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 0.14, 8),
+          new THREE.MeshBasicMaterial({ color: roleMeta.hex })
+        );
+        dm.position.set(dp.x, dp.y + 0.08, dp.z);
+        this.deskOverlayGroup.add(dm);
+      }
+      subDotGeo.dispose();
+    }
+
+    const selPos = latLonToVec3(selGeo.lat, selGeo.lon, GLOBE_RADIUS, new THREE.Vector3());
+    const selNorm = selPos.clone().normalize();
+    const dSelPos = this._deskCoordsForItem(sel);
+
+    if (selGeom.kind === 'line') {
+      this._drawLineFeature(selGeom.lineId);
+    } else if (selGeom.kind === 'area') {
+      const areaColor = sel.category === 'ocean' ? 0x06b6d4 : 0x10b981;
+      this._drawGlobeAreaPatch(selGeo.lat, selGeo.lon, selGeom.radiusDeg, areaColor);
+      this._drawDeskAreaPatch(dSelPos, selGeom.radiusDeg, areaColor);
+    } else {
+      // Precision-tip slender 3D Pin (narrow bottom tip lands right on exact coordinates)
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.014, 0.62, 12),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.95 })
+      );
+      pillar.position.copy(selNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.31));
+      pillar.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), selNorm);
+      this.globeOverlayGroup.add(pillar);
+
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffe4e6 })
+      );
+      orb.position.copy(selNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.64));
+      this.globeOverlayGroup.add(orb);
+
+      const haloRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.15, 0.25, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xf43f5e,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.92
+        })
+      );
+      haloRing.position.copy(selNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.07));
+      haloRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), selNorm);
+      this.globeOverlayGroup.add(haloRing);
+
+      // Desk precision-tip 3D pin
+      const dPin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.052, 0.015, 0.56, 12),
+        new THREE.MeshBasicMaterial({ color: 0xe11d48 })
+      );
+      dPin.position.set(dSelPos.x, dSelPos.y + 0.28, dSelPos.z);
+      this.deskOverlayGroup.add(dPin);
+
+      const dHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.115, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffe4e6 })
+      );
+      dHead.position.set(dSelPos.x, dSelPos.y + 0.58, dSelPos.z);
+      this.deskOverlayGroup.add(dHead);
+
+      const dHalo = new THREE.Mesh(
+        new THREE.RingGeometry(0.14, 0.23, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf43f5e, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      dHalo.rotation.x = -Math.PI / 2;
+      dHalo.position.set(dSelPos.x, dSelPos.y + 0.03, dSelPos.z);
+      this.deskOverlayGroup.add(dHalo);
+    }
+
+    // Japan origin marker on desk map when showing another destination
+    if (distKm > 180) {
+      const dOrigPos = this._deskCoordsForItem(originCoords);
+      const jPin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.012, 0.44, 10),
+        new THREE.MeshBasicMaterial({ color: 0x10b981 })
+      );
+      jPin.position.set(dOrigPos.x, dOrigPos.y + 0.22, dOrigPos.z);
+      this.deskOverlayGroup.add(jPin);
+
+      const jHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xd1fae5 })
+      );
+      jHead.position.set(dOrigPos.x, dOrigPos.y + 0.46, dOrigPos.z);
+      this.deskOverlayGroup.add(jHead);
+    }
+
+    // Flight Arc from Japan to selected point (or non-line point)
+    if (this.showOverlayLines && !isBroadArea && distKm > 180) {
+      const startVec = latLonToVec3(origGeo.lat, origGeo.lon, GLOBE_RADIUS + 0.08, new THREE.Vector3());
+      const endVec = selPos.clone().normalize().multiplyScalar(GLOBE_RADIUS + 0.08);
+      const arcPts = [];
+      const arcSteps = 56;
+      const peakLift = clamp((distKm / 20000) * 5.2, 0.8, 5.5);
+      for (let i = 0; i <= arcSteps; i++) {
+        const t = i / arcSteps;
+        const p = new THREE.Vector3().lerpVectors(startVec, endVec, t).normalize();
+        const elev = Math.sin(t * Math.PI) * peakLift;
+        p.multiplyScalar(GLOBE_RADIUS + 0.08 + elev);
+        arcPts.push(p);
+      }
+      this.flightCurve = new THREE.CatmullRomCurve3(arcPts);
+      this.globeOverlayGroup.add(
+        new THREE.Mesh(
+          new THREE.TubeGeometry(this.flightCurve, 56, 0.05, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.88 })
+        )
+      );
+      this.flightPulseMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      this.globeOverlayGroup.add(this.flightPulseMesh);
+
+      const dOrigPos = this._deskCoordsForItem(originCoords);
+      const spanDist = dOrigPos.distanceTo(dSelPos);
+      const lift = clamp(spanDist * 0.11, 0.5, 2.1);
+      const mid = new THREE.Vector3().lerpVectors(dOrigPos, dSelPos, 0.5);
+      mid.y += lift;
+      this.deskFlightCurve = new THREE.QuadraticBezierCurve3(dOrigPos, mid, dSelPos);
+      this.deskOverlayGroup.add(
+        new THREE.Mesh(
+          new THREE.TubeGeometry(this.deskFlightCurve, 48, 0.036, 8, false),
+          new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.8 })
+        )
+      );
+      this.deskPulseMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      this.deskOverlayGroup.add(this.deskPulseMesh);
+    }
+
+    if (this.hudEl) {
+      this.hudEl.textContent = sel.name;
+    }
+    this._updateScreenLabel();
+  }
+
+  _spawnRipple(worldPos, normalVec) {
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.15, 0.35, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+    );
+    mesh.position.copy(worldPos).addScaledVector(normalVec, 0.12);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), normalVec);
+    this.scene.add(mesh);
+    this.ripples.push({ mesh, age: 0 });
+  }
+
+  _bindInteractions() {
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downX = 0;
+    let downY = 0;
+    let downTime = 0;
+
+    this.controlsEl.addEventListener('pointerdown', (e) => {
+      downX = e.clientX;
+      downY = e.clientY;
+      downTime = performance.now();
+    });
+
+    this.controlsEl.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const dt = performance.now() - downTime;
+      if (dist > 7 || dt > 380) return;
+
+      const rect = this.canvas.getBoundingClientRect();
+      const tapX = e.clientX - rect.left;
+      const tapY = e.clientY - rect.top;
+
+      // 1) Priority Check: Pin hit button or within 22px (44x44px hit box) around any visible pin
+      const hitBtn = e.target.closest?.('[data-pin-id]');
+      let tappedPin = null;
+      if (hitBtn) {
+        const hitId = hitBtn.dataset.pinId;
+        tappedPin = this.projectedPins.find((p) => p.item.id === hitId) || null;
+      }
+      if (!tappedPin && this.projectedPins.length > 0) {
+        let bestDist = 23;
+        for (const p of this.projectedPins) {
+          const d = Math.hypot(tapX - p.sx, tapY - p.sy);
+          if (d < bestDist) {
+            bestDist = d;
+            tappedPin = p;
+          }
+        }
+      }
+
+      if (tappedPin) {
+        this._spawnRipple(tappedPin.worldAnchor, tappedPin.surfNorm);
+        if (this.onPinTap) this.onPinTap(tappedPin.item);
+        return;
+      }
+
+      // 2) Fallback: Surface reverse-geocode tap
+      pointer.x = (tapX / rect.width) * 2 - 1;
+      pointer.y = -(tapY / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, this.camera);
+
+      if (this.mode === 'globe') {
+        const hits = raycaster.intersectObject(this.earthMesh, false);
+        if (hits.length > 0) {
+          const hit = hits[0];
+          const { lat, lon } = vec3ToLatLon(hit.point);
+          const { sheet, x, y } = latLonToSheetXY(lat, lon);
+          this._spawnRipple(hit.point, hit.point.clone().normalize());
+          if (this.onReversePick) this.onReversePick({ sheet, x, y, lat, lon });
+        }
+      } else if (this.mode === 'desk3d') {
+        const hits = raycaster.intersectObject(this.desk4kMesh, false);
+        if (hits.length > 0) {
+          const hit = hits[0];
+          const lon = (hit.uv.x - 0.5) * 360;
+          const lat = (hit.uv.y - 0.5) * 180;
+          const { sheet, x, y } = latLonToSheetXY(lat, lon);
+          this._spawnRipple(hit.point, new THREE.Vector3(0, 1, 0));
+          if (this.onReversePick) this.onReversePick({ sheet, x, y, lat, lon });
+        }
+      }
+    });
+
+    this.controlsEl.addEventListener('dragover', (e) => e.preventDefault());
+    this.controlsEl.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const file = e.dataTransfer?.files?.[0];
+      if (file && /\.(glb|gltf)$/i.test(file.name)) {
+        this.loadCustomGlb(URL.createObjectURL(file), file.name);
+      }
+    });
+  }
+
+  loadCustomGlb(url, label = 'Blender 3Dモデル') {
+    const loader = new GLTFLoader();
+    if (this.onStatus) this.onStatus(`${label} を読み込み中...`);
+    loader.load(
+      url,
+      (gltf) => {
+        while (this.glbGroup.children.length > 0) this.glbGroup.remove(this.glbGroup.children[0]);
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scale = (GLOBE_RADIUS * 2.15) / maxDim;
+        model.scale.setScalar(scale);
+        model.position.sub(box.getCenter(new THREE.Vector3()).multiplyScalar(scale));
+        this.glbGroup.add(model);
+        this.hasCustomGlb = true;
+        this.showGlb = true;
+        this.setStageMode('globe');
+        if (this.onStatus) this.onStatus(`GLB読込完了: ${label}`);
+      },
+      undefined,
+      (err) => {
+        console.warn('GLB load failed:', err);
+        if (this.onStatus) this.onStatus(`GLB読込失敗: ${err.message || '形式確認'}`);
+      }
+    );
+  }
+
+  async tryLoadBundledGlb(manifestUrl = './assets/glb_manifest.json') {
+    try {
+      const res = await fetch(manifestUrl, { cache: 'no-cache' });
+      if (!res.ok) return false;
+      const meta = await res.json();
+      if (meta && meta.bundled && meta.path) {
+        this.loadCustomGlb(meta.path, 'Blender 3D地球儀 (world_map_globe.glb)');
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  toggleGlbVisibility(forceState) {
+    if (!this.hasCustomGlb) return false;
+    this.showGlb = typeof forceState === 'boolean' ? forceState : !this.showGlb;
+    this.setStageMode(this.mode);
+    return this.showGlb;
+  }
+
+  resize() {
+    if (this.disposed || !this.canvas.parentElement) return;
+    const w = this.canvas.parentElement.clientWidth;
+    const h = this.canvas.parentElement.clientHeight;
+    if (w < 10 || h < 10) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  _getOrCreatePinNode(item, isSelected, roleMeta) {
+    let entry = this._pinNodes.get(item.id);
+    if (!entry) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.pinId = item.id;
+      btn.setAttribute('aria-label', `${item.name}（${roleMeta.label}）を選択`);
+      btn.className = 'pin-hit-btn pointer-events-auto touch-none absolute top-0 left-0 w-11 h-11 flex items-center justify-center bg-transparent border-0 p-0 focus:outline-none select-none';
+      btn.addEventListener('click', (e) => {
+        if (e.detail === 0 && this.onPinTap) this.onPinTap(entry.item);
+      });
+
+      const visual = document.createElement('span');
+      visual.className = 'pin-visual relative inline-flex items-center justify-center transition-transform duration-150 pointer-events-none';
+      btn.appendChild(visual);
+
+      const labelEl = document.createElement('span');
+      labelEl.className = 'pin-label pointer-events-none absolute left-1/2 bottom-full mb-0.5 -translate-x-1/2 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-bold shadow-md';
+      visual.appendChild(labelEl);
+
+      entry = { btn, visual, labelEl, item, isSelected: null, role: null };
+      this._pinNodes.set(item.id, entry);
+    }
+
+    entry.item = item;
+    if (entry.isSelected !== isSelected || entry.role !== roleMeta.role) {
+      entry.isSelected = isSelected;
+      entry.role = roleMeta.role;
+      entry.btn.style.zIndex = isSelected ? '25' : '15';
+      const labelHtml = `<span class="pin-label pointer-events-none absolute left-1/2 bottom-full mb-1 -translate-x-1/2 whitespace-nowrap rounded-md px-2 py-0.5 text-[11px] font-bold shadow-lg ${
+        isSelected
+          ? 'bg-rose-600/95 text-white border border-white/40'
+          : 'bg-slate-900/85 text-slate-100 border border-white/20 text-[10px] px-1.5 py-0'
+      }">${item.name}</span>`;
+
+      if (isSelected) {
+        entry.visual.innerHTML = `${labelHtml}<span class="relative flex flex-col items-center">
+          <span class="w-4 h-4 rounded-full bg-rose-600 border-2 border-white shadow-[0_2px_8px_rgba(225,29,72,0.75)] flex items-center justify-center text-white [&>svg]:w-2.5 [&>svg]:h-2.5">${roleMeta.svg}</span>
+          <span class="w-0 h-0 border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent border-t-white -mt-[1px] drop-shadow"></span>
+        </span>`;
+      } else {
+        entry.visual.innerHTML = `${labelHtml}<span class="relative flex flex-col items-center">
+          <span class="w-3 h-3 rounded-full border-[1.5px] border-white shadow-md flex items-center justify-center text-white [&>svg]:w-2 [&>svg]:h-2" style="background:${roleMeta.bg}">${roleMeta.svg}</span>
+          <span class="w-1 h-1 rounded-full bg-white/95 -mt-[1px] shadow"></span>
+        </span>`;
+      }
+      entry.labelEl = entry.visual.querySelector('.pin-label');
+    }
+    return entry;
+  }
+
+  _projectItemToScreen(item, { isSelected = false, liftOverride = null } = {}) {
+    const selGeom = classifyItemGeometry(item);
+    let worldAnchor;
+    let worldTip;
+    let surfNorm;
+    let visible = true;
+
+    if (this.mode === 'globe') {
+      const { lat, lon } = resolveItemLatLon(item);
+      surfNorm = latLonToVec3(lat, lon, 1, new THREE.Vector3()).normalize();
+      worldAnchor = surfNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.08);
+      const camDir = this.camera.position.clone().sub(worldAnchor).normalize();
+      visible = camDir.dot(surfNorm) > (isSelected ? 0.06 : 0.14);
+      const lift = liftOverride !== null ? liftOverride : (isSelected && selGeom.kind === 'point' ? 0.72 : 0.12);
+      worldTip = surfNorm.clone().multiplyScalar(GLOBE_RADIUS + lift);
+    } else {
+      const dp = this._deskCoordsForItem(item);
+      surfNorm = new THREE.Vector3(0, 1, 0);
+      worldAnchor = new THREE.Vector3(dp.x, dp.y + 0.06, dp.z);
+      const lift = liftOverride !== null ? liftOverride : (isSelected && selGeom.kind === 'point' ? 0.65 : 0.12);
+      worldTip = new THREE.Vector3(dp.x, dp.y + lift, dp.z);
+    }
+
+    if (!visible) return null;
+    const proj = worldTip.clone().project(this.camera);
+    if (proj.z > 1) return null;
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    const sx = (proj.x * 0.5 + 0.5) * w;
+    const sy = (-proj.y * 0.5 + 0.5) * h;
+    if (sx < 12 || sx > w - 12 || sy < 12 || sy > h - 12) return null;
+    return { item, sx, sy, worldAnchor, surfNorm, isSelected };
+  }
+
+  _updateScreenLabel() {
+    this.projectedPins = [];
+
+    if (!this.active || !this.selectedItem) {
+      if (this.pinOverlay) this.pinOverlay.classList.add('hidden');
+      if (this.pinLayerEl) {
+        this._pinNodes.forEach((entry) => {
+          entry.btn.style.display = 'none';
+        });
+      }
+      return;
+    }
+
+    if (!this.pinLayerEl) {
+      if (!this.pinOverlay) return;
+      const p = this._projectItemToScreen(this.selectedItem, { isSelected: true });
+      if (!p) {
+        this.pinOverlay.classList.add('hidden');
+        return;
+      }
+      this.pinOverlay.classList.remove('hidden');
+      this.pinOverlay.style.transform = `translate3d(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      this.pinOverlay.textContent = `${this.selectedItem.name} (${this.selectedItem.grid})`;
+      this.projectedPins.push(p);
+      return;
+    }
+
+    if (this.pinOverlay) this.pinOverlay.classList.add('hidden');
+
+    const camDist = this.mode === 'globe'
+      ? this.camera.position.length()
+      : this.camera.position.distanceTo(this.controls.target);
+    const zoomScale = clamp(27.5 / Math.max(camDist, 10), 0.8, 1.32);
+    const showRelLabels = zoomScale >= 1.06;
+
+    const candidates = [{ item: this.selectedItem, isSelected: true }];
+    const seenIds = new Set([this.selectedItem.id]);
+
+    if (this.contextAnchorItem && !seenIds.has(this.contextAnchorItem.id)) {
+      seenIds.add(this.contextAnchorItem.id);
+      candidates.push({ item: this.contextAnchorItem, isSelected: false });
+    }
+    for (const rel of this.relatedPins) {
+      if (!rel || seenIds.has(rel.id)) continue;
+      seenIds.add(rel.id);
+      candidates.push({ item: rel, isSelected: false });
+    }
+    if (this.relatedPins.length === 0 && this.showSubPins) {
+      let added = 0;
+      for (const sub of this.filteredItems) {
+        if (!sub || seenIds.has(sub.id) || classifyItemGeometry(sub).kind === 'line') continue;
+        seenIds.add(sub.id);
+        candidates.push({ item: sub, isSelected: false });
+        if (++added >= 10) break;
+      }
+    }
+
+    const activeIds = new Set();
+    const placedCoords = [];
+    const minChebyshevPx = 23;
+    for (const cand of candidates) {
+      const proj = this._projectItemToScreen(cand.item, { isSelected: cand.isSelected });
+      if (!proj) continue;
+      // Guarantee each pin center sits strictly outside every other pin's 44x44px hit box (half = 22px)
+      if (!cand.isSelected && placedCoords.some((p) => {
+        const dx = Math.abs(proj.sx - p.sx);
+        const dy = Math.abs(proj.sy - p.sy);
+        return Math.max(dx, dy) < (p.isSelected ? 24 : minChebyshevPx);
+      })) {
+        continue;
+      }
+      placedCoords.push({ sx: proj.sx, sy: proj.sy, isSelected: cand.isSelected });
+      activeIds.add(cand.item.id);
+      this.projectedPins.push(proj);
+
+      const roleMeta = classifyPinRole(cand.item);
+      const entry = this._getOrCreatePinNode(cand.item, cand.isSelected, roleMeta);
+      if (!entry.btn.parentElement) this.pinLayerEl.appendChild(entry.btn);
+      entry.btn.style.display = 'flex';
+      entry.btn.style.transform = `translate3d(${proj.sx.toFixed(1)}px, ${proj.sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      entry.visual.style.transform = `scale(${cand.isSelected ? clamp(zoomScale * 1.04, 0.92, 1.35).toFixed(2) : zoomScale.toFixed(2)})`;
+      if (entry.labelEl) {
+        entry.labelEl.style.display = (cand.isSelected || showRelLabels) ? 'inline-block' : 'none';
+      }
+    }
+
+    this._pinNodes.forEach((entry, id) => {
+      if (!activeIds.has(id)) {
+        entry.btn.style.display = 'none';
+      }
+    });
+  }
+
+  _loop() {
+    if (this.disposed) return;
+    requestAnimationFrame(() => this._loop());
+    if (!this.active || (typeof document !== 'undefined' && document.hidden)) return;
+
+    if (this.flyTargetPos) {
+      const alpha = this.mode === 'desk3d' ? 0.24 : 0.13;
+      this.camera.position.lerp(this.flyTargetPos, alpha);
+      this.controls.target.lerp(this.flyLookAt, alpha);
+      if (this.mode === 'globe') {
+        const targetDist = this.flyTargetPos.length();
+        const curDist = this.camera.position.length();
+        if (curDist > 0.01) {
+          this.camera.position.setLength(curDist + (targetDist - curDist) * 0.14);
+        }
+      }
+      if (this.camera.position.distanceTo(this.flyTargetPos) < 0.12) {
+        this.flyTargetPos = null;
+      }
+    } else if (this.autoRotate && this.mode === 'globe') {
+      const rot = 0.0018;
+      const x = this.camera.position.x;
+      const z = this.camera.position.z;
+      this.camera.position.x = x * Math.cos(rot) - z * Math.sin(rot);
+      this.camera.position.z = x * Math.sin(rot) + z * Math.cos(rot);
+    }
+
+    this.controls.update();
+
+    if (this.mode === 'desk3d') {
+      const clampedX = clamp(this.controls.target.x, -13.2, 13.2);
+      const clampedZ = clamp(this.controls.target.z, -6.8, 6.8);
+      if (clampedX !== this.controls.target.x || clampedZ !== this.controls.target.z || this.controls.target.y !== 0) {
+        const dx = clampedX - this.controls.target.x;
+        const dz = clampedZ - this.controls.target.z;
+        this.controls.target.set(clampedX, 0, clampedZ);
+        this.camera.position.x += dx;
+        this.camera.position.z += dz;
+      }
+    }
+
+    this.flightProgress = (this.flightProgress + 0.0075) % 1;
+    if (this.flightCurve && this.flightPulseMesh && this.mode === 'globe') {
+      this.flightCurve.getPointAt(this.flightProgress, this.flightPulseMesh.position);
+    }
+    if (this.deskFlightCurve && this.deskPulseMesh && this.mode === 'desk3d') {
+      this.deskFlightCurve.getPointAt(this.flightProgress, this.deskPulseMesh.position);
+    }
+
+    for (let i = this.ripples.length - 1; i >= 0; i--) {
+      const rp = this.ripples[i];
+      rp.age += 0.032;
+      rp.mesh.scale.setScalar(1 + rp.age * 7.5);
+      rp.mesh.material.opacity = Math.max(0, 0.95 - rp.age * 1.15);
+      if (rp.age >= 0.85) {
+        this.scene.remove(rp.mesh);
+        rp.mesh.geometry.dispose();
+        rp.mesh.material.dispose();
+        this.ripples.splice(i, 1);
+      }
+    }
+
+    this.renderer.render(this.scene, this.camera);
+    this._updateScreenLabel();
+  }
+}

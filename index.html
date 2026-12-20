@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>世界全図 3D｜日本から見た世界と47都道府県を学ぶ地球儀</title>
+  <meta name="description" content="日本を基準に世界の距離・方角・時差・大きさの違いを4K 3D地球儀と立体比べっこで直感的に学べる完全無料・広告なしの地理学習アプリ。47都道府県シルエットやクイズにも対応。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="世界全図 3D" />
+  <meta property="og:locale" content="ja_JP" />
+  <meta property="og:url" content="https://world-map-3d.pages.dev/" />
+  <meta property="og:title" content="世界全図 3D｜日本から見た世界と47都道府県を学ぶ地球儀" />
+  <meta property="og:description" content="広告なし・完全無料。4K 3D地球儀や卓上平面図を触りながら、世界2,710スポットや47都道府県・山や湖の比べっこ3Dを楽しく学べます。" />
+  <meta property="og:image" content="https://world-map-3d.pages.dev/assets/og-world-map-3d.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="宇宙に浮かぶ4K 3D地球儀と日本基準の世界学習アプリ「世界全図 3D」" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="世界全図 3D｜日本から見た世界と47都道府県を学ぶ地球儀" />
+  <meta name="twitter:description" content="広告なし・完全無料。4K 3D地球儀で距離・方角・時差・国の形・比べっこ3D・47都道府県を体感。" />
+  <meta name="twitter:image" content="https://world-map-3d.pages.dev/assets/og-world-map-3d.jpg" />
+  <meta name="theme-color" content="#3f6212" />
+  <link rel="icon" type="image/svg+xml" href="./assets/globe-icon-full.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --space-1: 8px;
+      --space-2: 16px;
+      --space-3: 24px;
+      --space-4: 32px;
+      scroll-behavior: smooth;
+      scroll-padding-top: 120px;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #08111f;
+      isolation: isolate;
+      color: #1e293b;
+      word-break: auto-phrase;
+      line-break: strict;
+    }
+    .space-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 68% 26%, #182a44 0%, #101d32 32%, transparent 65%),
+        radial-gradient(ellipse at 7% 90%, #13243a, #08111f 68%);
+    }
+    .space-backdrop canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .space-spark {
+      position: absolute;
+      top: var(--top);
+      left: var(--left);
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: #e6f2ff;
+      box-shadow: 0 0 8px 2px #9fc8ff;
+      opacity: 0.48;
+      animation: space-twinkle 6.8s ease-in-out var(--phase) infinite;
+    }
+    @keyframes space-twinkle {
+      0%, 100% { opacity: 0.31; transform: scale(0.75); }
+      50% { opacity: 0.85; transform: scale(1.12); }
+    }
+    .space-meteor {
+      position: absolute;
+      top: var(--top);
+      left: var(--left);
+      width: clamp(72px, 13vw, 176px);
+      height: 2px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #82b6f5 80%, #ecf6ff);
+      opacity: 0;
+      animation: space-meteor 16s linear var(--phase) infinite;
+    }
+    @media (max-width: 639px) {
+      .space-meteor--primary {
+        top: 10.5%;
+        left: 52%;
+      }
+    }
+    .space-meteor::after {
+      content: '';
+      position: absolute;
+      inset: -1px 0 -1px auto;
+      width: 4px;
+      border-radius: 50%;
+      background: #eef8ff;
+      box-shadow: 0 0 9px #a9ccff;
+    }
+    @keyframes space-meteor {
+      0%, 7% { opacity: 0; transform: translate(-40px, -24px) rotate(31deg); }
+      9% { opacity: 0.88; }
+      16%, 100% { opacity: 0; transform: translate(260px, 156px) rotate(31deg); }
+    }
+    .space-motion-off .space-spark { animation: none; }
+    .space-motion-off .space-meteor { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .space-spark { animation: none; }
+      .space-meteor { display: none; }
+    }
+    .space-header,
+    .space-footer {
+      background: #101c2d;
+      border-color: #354963;
+      color: #dae6f4;
+    }
+    .space-header .world-brand-name { color: #f3f7fd; }
+    .space-header .world-brand-sub { color: #c1d2e9; }
+    .space-header #openSupportViewBtn { background: #fff1f2; color: #9f1239; }
+    .space-header #openSupportViewBtn svg { color: #be123c; }
+    #viewModeBtns {
+      background: #243752;
+      border: 1px solid #3a506b;
+    }
+    #viewModeBtns .view-mode-btn[aria-pressed="false"] { color: #e0ebfa; }
+    #viewModeBtns .view-mode-btn[aria-pressed="true"] {
+      background: #f3f7fd;
+      color: #17273a;
+    }
+    .space-footer :is(a, button) { color: #e5efff; }
+    @media (hover: hover) {
+      #viewModeBtns .view-mode-btn[aria-pressed="false"]:hover { background: #344b6a; }
+      .space-footer :is(a, button):hover { color: #fff; }
+    }
+    .space-result-meta {
+      padding: 8px;
+      border-radius: 8px;
+      background: #152439;
+      color: #dce9fa;
+    }
+    .space-result-meta :is(#resultHeading, #resultCount) { color: #f5f9ff; }
+    .space-result-meta :is(#activeFilterLabel, #resetAllBtn) { color: #d6ecad; }
+    .space-viewer { border-color: #3b506b; }
+    #viewer3dStage.stage-3d-fullscreen { background: transparent; }
+    .space-fullscreen > :is(header, footer),
+    .space-fullscreen :is(#resultsSection, #detailCardShell, #openFlagQuizBtn) {
+      visibility: hidden;
+    }
+    #learnDrawer,
+    #supportDrawer { background: rgba(8, 17, 31, 0.38); }
+    body:has(#learnDrawer:not(.hidden), #supportDrawer:not(.hidden)) > :is(header, main, footer) {
+      visibility: hidden;
+    }
+    #recordsSourceNote { color: #d2e2f5; }
+    .thin-scroll::-webkit-scrollbar {
+      height: 5px;
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    #toggleTexStyleBtn:disabled {
+      opacity: 0.65;
+      cursor: default;
+    }
+    @keyframes pulseRing {
+      0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0.95; }
+      70% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+    }
+    .pin-pulse {
+      animation: pulseRing 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+    .map-sheet-wrap {
+      position: relative;
+      overflow: hidden;
+      user-select: none;
+    }
+    .map-sheet-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+      pointer-events: none;
+    }
+    .result-card-active {
+      border-color: #3f6212;
+      background-color: #f7fee7;
+      box-shadow: 0 4px 14px rgba(63, 98, 18, 0.12);
+    }
+    @media (hover: hover) {
+      .result-card:hover {
+        border-color: #65a30d;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+      }
+      .chip-btn:hover {
+        background-color: #ecfccb;
+        color: #365314;
+      }
+      .icon-pill:hover {
+        background-color: rgba(30, 41, 59, 0.95);
+        color: #ffffff;
+      }
+    }
+    #viewerCardWrap.is-fs-host {
+      z-index: 75 !important;
+    }
+    .stage-3d-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 75 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+    }
+    @media (min-width: 640px) {
+      .stage-3d-fullscreen {
+        inset: 14px !important;
+        width: auto !important;
+        height: calc(100dvh - 28px) !important;
+        border-radius: 16px !important;
+        box-shadow: 0 24px 64px rgba(2, 6, 23, 0.65) !important;
+      }
+    }
+    #viewer3dStage.has-pin-sheet #stageCornerBL,
+    #viewer3dStage.has-pin-sheet #stageCornerBR {
+      bottom: 158px !important;
+    }
+    @media (min-width: 640px) {
+      #viewer3dStage.has-pin-sheet #stageCornerBL {
+        bottom: 176px !important;
+      }
+      #viewer3dStage.has-pin-sheet #stageCornerBR {
+        bottom: 12px !important;
+      }
+    }
+    #main3dCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #main3dCanvas:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <div id="spaceBackdrop" class="space-backdrop" aria-hidden="true">
+    <canvas id="spaceStars"></canvas>
+    <span class="space-spark" style="--left: 6%; --top: 23%; --phase: -2s"></span>
+    <span class="space-spark" style="--left: 29%; --top: 47%; --phase: -4s"></span>
+    <span class="space-spark" style="--left: 48%; --top: 19%; --phase: -3s"></span>
+    <span class="space-spark" style="--left: 77%; --top: 29%; --phase: 0s"></span>
+    <span class="space-spark" style="--left: 91%; --top: 62%; --phase: -1s"></span>
+    <span class="space-spark" style="--left: 18%; --top: 89%; --phase: -5s"></span>
+    <span class="space-meteor space-meteor--primary" style="--left: 79%; --top: 15%; --phase: -0.5s"></span>
+    <span class="space-meteor" style="--left: 2%; --top: 65%; --phase: -8s"></span>
+  </div>
+  <script type="module" src="./js/space_backdrop.js"></script>
+
+  <!-- ============================================================
+       SINGLE CLEAN TOP BAR (Viewer Modes + Learn + Support)
+       ============================================================ -->
+  <header class="space-header border-b sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <!-- Brand (Desktop) -->
+        <button type="button" id="resetHomeLogoBtn" class="hidden lg:flex items-center gap-2 text-left group shrink-0" title="初期状態・最上部に戻る">
+          <div class="w-8 h-8 rounded-xl bg-lime-700 group-hover:bg-lime-800 text-white flex items-center justify-center shadow-sm transition">
+            <i data-lucide="globe-2" class="w-4 h-4" stroke-width="1.75"></i>
+          </div>
+          <div>
+            <div class="world-brand-name text-sm font-bold tracking-tight leading-tight">世界全図 3D</div>
+            <div class="world-brand-sub text-[10px] leading-tight">日本から見た世界</div>
+          </div>
+        </button>
+
+        <!-- Primary View Switch: 3D Globe | Flat Desk Panorama -->
+        <div class="flex items-center gap-0.5 sm:gap-1 p-0.5 rounded-lg min-w-0" id="viewModeBtns">
+          <button type="button" class="view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition" data-mode="globe" aria-pressed="true">
+            <i data-lucide="globe-2" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <span>3D地球儀</span>
+          </button>
+          <button type="button" class="view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition" data-mode="desk3d" aria-pressed="false">
+            <i data-lucide="layers" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <span class="sm:hidden">平面図</span><span class="hidden sm:inline">3D平面図</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Feature Actions: Learn/Quiz & Gentle Support -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          type="button"
+          id="toggleLearnDrawerBtn"
+          aria-expanded="false"
+          aria-controls="learnDrawer"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-lime-300 bg-lime-50 hover:bg-lime-100 text-xs font-bold text-lime-900 transition shrink-0 whitespace-nowrap"
+        >
+          <i data-lucide="graduation-cap" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
+          <span class="sm:hidden">学ぶ</span>
+          <span class="hidden sm:inline">学ぶ・クイズ</span>
+        </button>
+
+        <button
+          type="button"
+          id="openSupportViewBtn"
+          aria-expanded="false"
+          aria-controls="supportDrawer"
+          title="完全無料で公開中・制作を応援する"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl border border-rose-200/90 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition whitespace-nowrap"
+        >
+          <i data-lucide="heart" class="w-3.5 h-3.5 text-rose-500" stroke-width="2"></i>
+          <span>応援</span>
+        </button>
+
+        <span id="totalBadge" class="hidden xl:inline-flex items-center whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+          収録 2710 件
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN WORKSPACE
+       ============================================================ -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-start">
+
+    <!-- Browse & Filter List Column (Bottom on Mobile, Left on Desktop) -->
+    <section id="resultsSection" class="lg:col-span-5 flex flex-col gap-2.5 order-2 lg:order-1">
+      <!-- Dedicated List Category Tabs & Filter Drawer (Directly above the 2,710-item list) -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-2.5 sm:p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1 overflow-x-auto thin-scroll" id="categoryTabs">
+            <button type="button" class="cat-tab px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white transition whitespace-nowrap" data-cat="all">すべて</button>
+            <button type="button" class="cat-tab px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-cat="country">国・地域</button>
+            <button type="button" class="cat-tab px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-cat="city">都市</button>
+            <button type="button" class="cat-tab px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-cat="nature">海・山・島</button>
+            <button type="button" class="cat-tab px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-cat="feature">仕組み</button>
+          </div>
+
+          <button
+            type="button"
+            id="toggleFilterDrawerBtn"
+            aria-expanded="false"
+            aria-controls="filterDrawer"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700 transition shrink-0 whitespace-nowrap"
+            aria-label="索引と絞り込み"
+          >
+            <i data-lucide="sliders-horizontal" class="w-3 h-3 text-slate-600" stroke-width="1.75"></i>
+            <span>絞込</span>
+            <span id="activeFilterDot" class="hidden w-1.5 h-1.5 rounded-full bg-lime-600"></span>
+          </button>
+        </div>
+
+        <!-- Collapsible Filter Drawer (Opens right above the list it filters) -->
+        <div id="filterDrawer" class="hidden pt-2 border-t border-slate-200 space-y-2 max-h-[55vh] overflow-y-auto thin-scroll">
+          <div class="flex items-center gap-2 overflow-x-auto thin-scroll pb-1">
+            <div class="inline-flex items-center gap-1 shrink-0 pr-2 border-r border-slate-200 text-[11px] font-semibold text-slate-700">
+              <i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-lime-700" stroke-width="1.75"></i>
+              <span>索引</span>
+            </div>
+            <button type="button" id="gridAllBtn" class="grid-btn shrink-0 px-2 py-1 rounded-md text-[11px] font-bold bg-lime-700 text-white shadow-sm transition" data-grid="ALL">全帯</button>
+            <div id="gridButtons" class="flex items-center gap-1"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <select id="regionFilter" class="text-xs font-medium bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:border-lime-700 outline-none">
+                <option value="all">地域：すべて</option>
+                <option value="アジア">アジア</option>
+                <option value="ヨーロッパ">ヨーロッパ</option>
+                <option value="アフリカ">アフリカ</option>
+                <option value="北アメリカ">北アメリカ</option>
+                <option value="南アメリカ">南アメリカ</option>
+                <option value="オセアニア">オセアニア</option>
+                <option value="海域">海域</option>
+                <option value="地図の仕組み">地図の仕組み</option>
+              </select>
+              <select id="sortSelect" class="text-xs font-medium bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:border-lime-700 outline-none">
+                <option value="relevance">並び順：関連度</option>
+                <option value="grid">グリッド順 (B→W)</option>
+                <option value="timezone">時差順 (西→東)</option>
+                <option value="name">名前順</option>
+              </select>
+            </div>
+            <button type="button" id="drawerResetBtn" class="hidden inline-flex items-center gap-1 text-xs text-lime-700 hover:text-lime-900 font-semibold">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+              リセット
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Discovery Theme Banner -->
+      <div id="activeThemeBanner" class="hidden bg-lime-50 border border-lime-300 rounded-xl p-3 text-xs text-lime-950 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-1.5 font-bold text-lime-900">
+            <i data-lucide="sparkles" class="w-4 h-4 text-lime-700 shrink-0" stroke-width="1.75"></i>
+            <span id="activeThemeTitle"></span>
+          </div>
+          <button type="button" id="clearThemeBtn" class="px-2 py-0.5 rounded bg-lime-200 hover:bg-lime-300 text-lime-950 font-semibold shrink-0">終了</button>
+        </div>
+        <p id="activeThemeInsight" class="text-[11px] leading-relaxed text-lime-900"></p>
+        <div id="activeThemeStops" class="flex flex-wrap items-center gap-1 pt-1 border-t border-lime-200/80"></div>
+      </div>
+
+      <div class="space-result-meta flex items-center justify-between gap-2">
+        <div class="text-xs flex items-center gap-1.5 flex-wrap">
+          <span id="resultHeading" class="font-semibold text-slate-700">収録スポット一覧</span>
+          <span><strong id="resultCount" class="text-slate-900 font-bold">2710</strong> 件</span>
+          <span id="activeFilterLabel" class="text-lime-700 font-semibold"></span>
+        </div>
+        <button type="button" id="resetAllBtn" class="hidden inline-flex items-center gap-1 text-xs text-lime-700 hover:text-lime-900 font-semibold shrink-0">
+          <i data-lucide="rotate-ccw" class="w-3 h-3" stroke-width="1.75"></i>
+          リセット
+        </button>
+      </div>
+
+      <!-- Reverse Lookup Active Banner -->
+      <div id="reverseBanner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="crosshair" class="w-4 h-4 text-amber-700 shrink-0" stroke-width="1.75"></i>
+          <span id="reverseBannerText" class="truncate">タップ地点周辺の候補（近い順）</span>
+        </div>
+        <button type="button" id="clearReverseBtn" class="px-2.5 py-1 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-semibold shrink-0">解除</button>
+      </div>
+
+      <div id="resultsList" class="space-y-2 lg:max-h-[calc(100vh-205px)] lg:overflow-y-auto thin-scroll pr-1"></div>
+    </section>
+
+    <!-- Main Visual Column: Pure 3D Earth + Unified Location & Lesson Card -->
+    <section id="viewerCardWrap" class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-4 order-1 lg:order-2 lg:sticky lg:top-[58px]">
+
+      <button
+        type="button"
+        id="openFlagQuizBtn"
+        aria-controls="learnDrawer"
+        class="min-h-11 w-full flex items-center gap-2 px-4 py-2 rounded-xl bg-lime-50 border border-lime-300 text-sm font-bold text-lime-950 text-left transition"
+      >
+        <i data-lucide="flag" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
+        <span class="flex-1">国旗・国の形クイズ</span>
+        <i data-lucide="arrow-right" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
+      </button>
+
+      <!-- Viewer Card (Globe directly opens at top with balanced glass controls) -->
+      <div class="space-viewer rounded-2xl border overflow-hidden">
+        <!-- 3D WebGL Viewport (Balanced Glass Controls: Top-Right Switch | Bottom-Left Rotation | Bottom-Right Fullscreen) -->
+        <div id="viewer3dStage" class="relative w-full h-[356px] sm:h-[470px] lg:h-[495px] overflow-hidden select-none">
+          <div id="stageViewport" class="relative w-full h-full touch-none">
+            <canvas id="main3dCanvas" aria-label="インタラクティブ4K 3D世界地図"></canvas>
+            <div id="stagePinLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+            <div
+              id="globePinOverlay"
+              class="hidden pointer-events-none absolute top-0 left-0 px-2.5 py-1 rounded-lg bg-rose-600/95 text-white text-[11px] font-bold whitespace-nowrap shadow-xl border border-white/30 backdrop-blur-sm z-10"
+            ></div>
+          </div>
+
+          <!-- Top-Left: Crisp Selected Place Name Only (High-contrast Yellow Pill matching 4 Corners) -->
+          <div class="absolute top-3 left-3 z-20 pointer-events-none max-w-[52%]">
+            <div
+              id="stage3dHud"
+              class="inline-flex items-center h-9 px-3.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-yellow-400/50 text-xs sm:text-sm font-bold text-yellow-300 shadow-lg truncate max-w-full"
+            >日本</div>
+          </div>
+
+          <!-- Top-Right: Unified Segmented Map/Satellite Glass Pill (No duplicate exit button in fullscreen) -->
+          <div class="absolute top-3 right-3 z-20 pointer-events-none">
+            <button
+              type="button"
+              id="toggleTexStyleBtn" disabled
+              aria-label="地図と衛星写真を切り替え"
+              class="pointer-events-auto inline-flex items-center p-0.5 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/20 text-[11px] shadow-lg transition"
+              title="地図と衛星写真を切替"
+            >
+              <span id="texSegVector" class="px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold transition">地図</span>
+              <span id="texSegSat" class="px-2.5 py-1 rounded-full text-slate-300 font-semibold transition">衛星</span>
+              <span id="texStyleLabel" class="sr-only">地図</span>
+            </button>
+          </div>
+
+          <!-- Bottom-Left: Matching Frosted Glass Toggle Pill (Rotation / Desk Pan-Tilt) -->
+          <div id="stageCornerBL" class="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 pointer-events-none transition-all duration-200">
+            <div id="globeOnlyQuickPills" class="pointer-events-auto flex items-center">
+              <button
+                type="button"
+                id="toggleSpinBtn"
+                class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+                title="地球の自動回転をオン/オフ"
+              >
+                <span id="spinDot" class="w-2 h-2 rounded-full bg-slate-400 transition-colors"></span>
+                <span id="spinBtnLabel">自動回転</span>
+              </button>
+            </div>
+
+            <div id="deskOnlyQuickPills" class="hidden pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                id="toggleDeskRotateBtn"
+                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+                title="スライド移動と傾き回転を切替"
+                aria-pressed="false"
+              >
+                <span id="deskControlIconWrap" class="inline-flex items-center"><i data-lucide="move" class="w-3.5 h-3.5 text-cyan-300" stroke-width="1.75"></i></span>
+                <span id="deskControlLabel">移動</span>
+              </button>
+              <button
+                type="button"
+                id="topDownDeskBtn"
+                class="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+                title="真上から見る"
+              >
+                <i data-lucide="arrow-down-to-dot" class="w-3.5 h-3.5 text-amber-300" stroke-width="1.75"></i>
+                <span>真上</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom-Right: Single Unmistakable Matching Fullscreen Toggle Pill -->
+          <div id="stageCornerBR" class="absolute bottom-3 right-3 z-20 pointer-events-none transition-all duration-200">
+            <button
+              type="button"
+              id="fullscreen3dBtn"
+              aria-label="全画面表示の切替"
+              class="pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-white border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+            >
+              <span id="fullscreenBtnIconWrap" class="inline-flex items-center"><i data-lucide="maximize-2" class="w-3.5 h-3.5" stroke-width="2"></i></span>
+              <span id="fullscreenBtnLabel">全画面</span>
+            </button>
+          </div>
+
+          <!-- Pin Tap Bottom Sheet (Mobile-first Compact Info Card) -->
+          <div
+            id="pinBottomSheet"
+            role="dialog"
+            aria-label="スポット詳細カード"
+            class="hidden absolute z-30 bottom-2 left-2 right-2 sm:bottom-3 sm:left-3 sm:right-auto sm:w-[360px] rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200 shadow-2xl p-3 sm:p-3.5 text-left"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex items-center gap-2">
+                <span id="bsFlagOrDot" class="shrink-0 inline-flex items-center justify-center"></span>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h3 id="bsTitle" class="text-sm font-bold text-slate-900 truncate max-w-[175px]">日本</h3>
+                    <span id="bsCatBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0"></span>
+                  </div>
+                  <div id="bsMeta" class="text-[11px] text-slate-500 mt-0.5 truncate"></div>
+                </div>
+              </div>
+              <button
+                type="button"
+                id="closeBottomSheetBtn"
+                aria-label="ボトムシートを閉じる"
+                class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition"
+              >
+                <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+              </button>
+            </div>
+            <p id="bsSummary" class="text-[11px] sm:text-xs text-slate-700 leading-relaxed mt-1.5 line-clamp-2"></p>
+            <div class="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                id="bsOpenDetailBtn"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition min-h-[34px]"
+              >
+                <span>解説・時差を見る</span>
+                <i data-lucide="arrow-down" class="w-3.5 h-3.5" stroke-width="2"></i>
+              </button>
+              <button
+                type="button"
+                id="bsBackCountryBtn"
+                class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition min-h-[34px]"
+              ></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Consolidated Search=Name + Learn/Filter Bar + Detail Card (One Cohesive Thumb-Friendly Card) -->
+      <div id="detailCardShell" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <div id="locationControlBar" class="relative z-30 p-3 sm:p-5 border-b border-slate-100 space-y-2.5">
+          <!-- Row 1: Unified Active Place Title = Instant Search Box -->
+          <div id="searchComboBox" class="relative w-full">
+            <div class="flex items-center gap-2 w-full pl-3 pr-1.5 py-2 sm:py-2.5 rounded-xl border border-slate-300 bg-slate-50/90 hover:border-lime-600 focus-within:bg-white focus-within:border-lime-700 focus-within:ring-2 focus-within:ring-lime-200 transition">
+              <i data-lucide="search" id="searchLeadingIcon" class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-lime-700 shrink-0 pointer-events-none" stroke-width="2.2"></i>
+              <span id="searchFlagSlot" class="hidden shrink-0 inline-flex items-center justify-center pointer-events-none"></span>
+              <input
+                id="searchInput"
+                type="text"
+                value="日本"
+                placeholder="国名・都市・海を入力して検索…"
+                aria-label="表示中の国・場所を検索または切り替え"
+                class="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-xl font-bold text-slate-900 leading-tight placeholder:font-normal placeholder:text-sm placeholder:text-slate-400"
+                autocomplete="off"
+              />
+              <span
+                id="activePlaceBadge"
+                class="pointer-events-none shrink-0 hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 max-w-[175px] truncate"
+              >国・地域 · アジア</span>
+              <button
+                type="button"
+                id="clearSearchBtn"
+                aria-label="選択を解除して世界全体表示に戻る"
+                title="選択解除（世界全体へ戻る）"
+                class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/85 active:bg-slate-300 transition"
+              >
+                <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+              </button>
+            </div>
+
+            <!-- Instant Search Suggestions Dropdown (Opens upward above virtual keyboard & stage bottom) -->
+            <div
+              id="searchDropdown"
+              class="hidden absolute left-0 right-0 bottom-full mb-2 bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden z-50 max-h-[38vh] sm:max-h-[48vh] overflow-y-auto thin-scroll"
+            ></div>
+          </div>
+
+          <!-- Row 2: Category Meta + Quick Line Toggle + Settings + Legend (Left-to-Right balanced outside view frame) -->
+          <div class="flex items-center justify-between gap-2 relative pt-0.5 flex-wrap">
+            <span
+              id="mobilePlaceMetaChip"
+              class="sm:hidden inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 truncate max-w-[125px]"
+            >国・地域 · アジア</span>
+
+            <div class="flex items-center gap-1.5 ml-auto relative">
+              <button
+                type="button"
+                id="toggleGlobeLinesBtn"
+                aria-pressed="true"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-lime-300 bg-lime-50 hover:bg-lime-100 text-[11px] font-semibold text-lime-900 transition whitespace-nowrap"
+                title="地球儀まわりの枠線・補助線の表示を切り替え"
+              >
+                <span id="globeLinesDot" class="w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0"></span>
+                <span>枠・線</span>
+              </button>
+
+              <button
+                type="button"
+                id="toggle3dSettingsBtn"
+                aria-expanded="false"
+                aria-controls="settings3dPopover"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap"
+                title="3D表示設定・線の詳細・GLB読込"
+              >
+                <i data-lucide="settings-2" class="w-3.5 h-3.5 text-slate-500" stroke-width="1.75"></i>
+                <span>設定</span>
+              </button>
+
+              <button
+                type="button"
+                id="toggleLegendBtn"
+                aria-expanded="false"
+                aria-controls="stageLegendPopover"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap"
+                title="ピンアイコンの凡例を見る"
+              >
+                <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
+                <span>凡例</span>
+              </button>
+
+              <!-- Collapsible Pin Legend Popover (Light Editorial Card) -->
+              <div
+                id="stageLegendPopover"
+                class="hidden absolute right-0 top-full mt-2 w-[272px] sm:w-[300px] rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xl text-[11px] text-slate-700 space-y-2.5 z-50"
+              >
+                <div class="font-bold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="inline-flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
+                    <span>ピンの見方・凡例</span>
+                  </span>
+                  <button type="button" id="closeLegendBtn" class="text-slate-400 hover:text-slate-700 p-0.5" aria-label="凡例を閉じる">
+                    <i data-lucide="x" class="w-3.5 h-3.5" stroke-width="2"></i>
+                  </button>
+                </div>
+                <div id="stageLegendList" class="grid grid-cols-1 gap-1.5"></div>
+                <div class="pt-2 border-t border-slate-100 space-y-1.5 text-[10px] text-slate-600">
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block w-5 border-t-2 border-dashed border-amber-500 shrink-0"></span>
+                    <span>選択した国と関連スポットのつながり</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="inline-block w-5 h-0.5 bg-cyan-500 rounded shrink-0"></span>
+                    <span>日本（東京）からの最短ルート</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Compact 3D Display Settings Popover (Right next to Legend, keeping all tools accessible) -->
+              <div
+                id="settings3dPopover"
+                class="hidden absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xl text-xs text-slate-700 space-y-3 z-50 text-left"
+              >
+                <div class="font-bold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span>3D表示設定</span>
+                  <button type="button" id="close3dSettingsBtn" class="text-slate-400 hover:text-slate-700 p-0.5" aria-label="設定を閉じる">
+                    <i data-lucide="x" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                  </button>
+                </div>
+
+                <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
+                  <span>地球儀まわりの枠線（ジャイロ枠）</span>
+                  <input type="checkbox" id="toggleRingsCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
+                </label>
+
+                <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
+                  <span>ルート線・関連の点線を表示</span>
+                  <input type="checkbox" id="toggleOverlayLinesCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
+                </label>
+
+                <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
+                  <span>星空の動き</span>
+                  <input type="checkbox" id="spaceMotionCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
+                </label>
+
+                <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
+                  <span>地球儀描画解像度</span>
+                  <span id="texResBadge" class="text-emerald-700 font-bold">4096×2048</span>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 space-y-2">
+                  <div class="text-[11px] text-slate-500">制作者向け：カスタム .glb 読込</div>
+                  <div class="flex items-center gap-2">
+                    <label
+                      for="glbFileInput"
+                      class="cursor-pointer flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold transition"
+                    >
+                      <i data-lucide="box" class="w-3.5 h-3.5 text-lime-700" stroke-width="1.75"></i>
+                      <span id="glbStatusText">.glb ファイルを選択</span>
+                    </label>
+                    <input id="glbFileInput" type="file" accept=".glb,.gltf" class="hidden" />
+                    <button
+                      type="button"
+                      id="toggleGlbBtn"
+                      class="hidden px-2.5 py-1.5 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-[11px] font-bold transition"
+                    >
+                      切替
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Card: 3-Tier Learning + Timezone Sun + Azimuth -->
+        <div id="detailPanel" class="p-4 sm:p-7 pt-3 sm:pt-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="space-footer border-t mt-4 py-4 px-4 text-center text-[11px] space-y-1">
+    <div>出典：ベクター国境 Natural Earth (1:50m) ・ 衛星地形 NASA Blue Marble</div>
+    <div>完全無料・広告なし 地理学習Webアプリ｜<button type="button" id="footerSupportBtn" class="underline hover:text-slate-800 transition">このアプリについて・応援と注意点</button>｜<a href="#top" id="footerTopLink" class="underline hover:text-slate-800 transition">最上部へ戻る</a></div>
+  </footer>
+
+  <!-- ============================================================
+       DEDICATED SUPPORT, APP GUIDE & NOTICES PAGE (8pt Grid & Line-Rail Aligned)
+       ============================================================ -->
+  <section
+    id="supportDrawer"
+    aria-label="このアプリについて・制作を応援"
+    class="hidden fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden"
+  >
+    <div class="bg-white border-b border-slate-200 shrink-0 shadow-sm">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          id="backFromSupportBtn"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4" stroke-width="2"></i>
+          <span>地図に戻る</span>
+        </button>
+
+        <div class="flex items-center justify-center gap-2 min-w-0">
+          <i data-lucide="heart-handshake" class="w-4 h-4 text-rose-600 shrink-0 hidden sm:inline" stroke-width="1.75"></i>
+          <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">このアプリについて・制作を応援</span>
+        </div>
+
+        <button
+          type="button"
+          id="closeSupportDrawerBtn"
+          aria-label="応援画面を閉じる"
+          class="inline-flex items-center justify-center w-8 h-8 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition shrink-0"
+        >
+          <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto thin-scroll">
+      <div id="aboutSupportSection" class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 text-left">
+
+        <!-- 1. Friendly Support Call-to-Action Card (Centered on Mobile, Balanced Split on Desktop) -->
+        <div class="rounded-2xl border border-rose-200/90 bg-gradient-to-br from-rose-50/85 via-white to-amber-50/55 shadow-sm p-6 sm:p-8">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-8">
+            <div class="space-y-4 max-w-2xl flex flex-col items-center text-center lg:items-start lg:text-left">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-100/80 border border-rose-200 text-xs font-bold text-rose-900">
+                <i data-lucide="heart" class="w-3.5 h-3.5 text-rose-600 shrink-0" stroke-width="1.75"></i>
+                <span>広告なし・登録不要・完全無料で公開中</span>
+              </div>
+              <h2 class="text-lg sm:text-2xl font-bold text-slate-900 leading-[1.35]">
+                「いいな」と思っていただけたら、<br class="hidden sm:inline" />ぜひ制作を応援していただけると嬉しいです！
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-700 leading-[1.75] text-left">
+                この地球儀アプリは、子どもから大人までお金や広告を気にせず「世界ってこんなに近いんだ！」「日本の形ってこうなってるんだ！」と楽しんで学べるように、個人でコツコツ制作・運営しています。もし「役に立った」「子どもが喜んでいた」「これからも続けてほしいな」と感じていただけましたら、温かい応援（任意の寄付）をいただけますとサーバーやデータ整備の維持・今後のアップデートの大きな力になります。
+              </p>
+              <div class="flex items-start gap-3 text-left text-[11px] sm:text-xs text-slate-600 leading-[1.65] w-full">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" stroke-width="1.75"></i>
+                <span>決済には安全な外部サービス（Stripe社）の寄付ページを使用しており、クレジットカード情報等を本アプリ側で取得・保存することはありません。</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0 w-full lg:w-auto">
+              <a
+                id="worldMapSupportBtn"
+                href="https://donate.stripe.com/8x25kFcrI7to1It7vddnW02"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold shadow-sm transition whitespace-nowrap w-full sm:w-auto"
+              >
+                <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0" stroke-width="2"></i>
+                <span>応援を送る（Stripe寄付・任意）</span>
+                <i data-lucide="external-link" class="w-3.5 h-3.5 opacity-85 shrink-0" stroke-width="1.75"></i>
+              </a>
+              <span class="text-[11px] text-slate-500 text-center lg:text-right leading-relaxed">
+                ※ 外部サイト（donate.stripe.com）へ移動します<br class="sm:hidden" />・寄付なしでも全機能ずっと無料です
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Purpose & What You Can Do (Centered Editorial Header + Hanging-Indent Grid) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="max-w-2xl mx-auto text-center space-y-4 border-b border-slate-200 pb-6">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime-50 border border-lime-200 text-xs font-bold text-lime-900">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-lime-700 shrink-0" stroke-width="1.75"></i>
+              <span>このアプリについて・制作の目的</span>
+            </span>
+            <h3 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900 leading-[1.35]">
+              暗記ではなく「触って・比べて」<br />世界と日本のつながりを体感する地球儀
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-[1.75]">
+              「外国って日本からどれくらい遠いの？」「大きさや時差はどう違うの？」――そんな疑問を、文字だけの暗記ではなく<strong class="text-slate-800">立体地球儀・卓上世界地図・3Dサイズ比較・47都道府県学習</strong>を通して直感的に学べるよう公開しています。
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-lime-700 shrink-0" stroke-width="1.75"></i>
+                <span>広告なし・完全無料</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5 text-lime-700 shrink-0" stroke-width="1.75"></i>
+                <span>スマホ・PC両対応</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700">
+                <i data-lucide="user-check" class="w-3.5 h-3.5 text-lime-700 shrink-0" stroke-width="1.75"></i>
+                <span>登録不要ですぐ使える</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center justify-center sm:justify-start gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-lime-700 shrink-0" stroke-width="1.75"></i>
+              <span>このアプリでできること</span>
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-6 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5 text-lime-700 shadow-xs">
+                  <i data-lucide="globe-2" class="w-5 h-5" stroke-width="1.75"></i>
+                </div>
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <h5 class="text-sm font-bold text-slate-900 leading-snug">4K 3D地球儀 ＆ 卓上平面図で探索</h5>
+                  <p class="text-xs text-slate-600 leading-[1.7]">
+                    国・都市・海・山・湖・赤道など2,710件を検索して即座にフォーカス。地球儀上の気になる場所をタップするだけで周辺スポットを逆引きでき、「4K地図」と「NASA衛星レリーフ」もワンタップで切り替えられます。
+                  </p>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-6 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5 text-lime-700 shadow-xs">
+                  <i data-lucide="compass" class="w-5 h-5" stroke-width="1.75"></i>
+                </div>
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <h5 class="text-sm font-bold text-slate-900 leading-snug">日本起点の方角・距離・時差を体感</h5>
+                  <p class="text-xs text-slate-600 leading-[1.7]">
+                    東京からその場所まで何km離れているか、どの方角（方位）にあるかをラインで可視化。現在の現地時刻や日本との時差、太陽の当たり方（昼・夜）まで一目で理解できます。
+                  </p>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-6 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5 text-lime-700 shadow-xs">
+                  <i data-lucide="shapes" class="w-5 h-5" stroke-width="1.75"></i>
+                </div>
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <h5 class="text-sm font-bold text-slate-900 leading-snug">国＆47都道府県の形・首都/県庁所在地</h5>
+                  <p class="text-xs text-slate-600 leading-[1.7]">
+                    世界の国と日本47都道府県のシルエットを赤い点（首都／県庁所在地）と面積比で表示。形と位置の違いが直感的に身につき、都道府県クイズや50カ国クイズでも楽しく学べます。
+                  </p>
+                </div>
+              </div>
+
+              <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-6 flex items-start gap-4">
+                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 mt-0.5 text-lime-700 shadow-xs">
+                  <i data-lucide="bar-chart-3" class="w-5 h-5" stroke-width="1.75"></i>
+                </div>
+                <div class="space-y-1.5 min-w-0 flex-1">
+                  <h5 class="text-sm font-bold text-slate-900 leading-snug">世界＆日本の比べっこ 3D ＆ 3レベル解説</h5>
+                  <p class="text-xs text-slate-600 leading-[1.7]">
+                    富士山とエベレスト、スカイツリーと世界の高層建築、信濃川・利根川、琵琶湖などを「世界モード」「日本モード」を切り替えて3Dで立体比較。解説は「小学生」「中高・地理」「大人・教養」の3段階です。
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Important Notices (Balanced Sub-Cards with Aligned Hanging-Indent Bullets) -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">
+          <div class="flex items-center justify-center sm:justify-start gap-2 border-b border-slate-200 pb-4">
+            <i data-lucide="alert-circle" class="w-4 h-4 text-amber-700 shrink-0" stroke-width="1.75"></i>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">ご利用・ご支援（寄付）にあたっての注意点</h3>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 text-xs text-slate-600 leading-[1.7]">
+            <div class="rounded-xl bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 space-y-4">
+              <h4 class="font-bold text-slate-900 flex items-center gap-3 text-xs sm:text-sm">
+                <span class="w-7 h-7 rounded-lg bg-rose-100/80 text-rose-600 flex items-center justify-center shrink-0">
+                  <i data-lucide="hand-heart" class="w-4 h-4" stroke-width="1.75"></i>
+                </span>
+                <span>ご支援（寄付）に関するご注意</span>
+              </h4>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0 mt-[8px]"></span>
+                  <span class="flex-1">ご支援は<strong class="text-slate-800">完全任意</strong>です。寄付を行わなくても、すべての検索・3D表示・学習・クイズ機能を制限なく無料でご利用いただけます。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0 mt-[8px]"></span>
+                  <span class="flex-1">任意のご寄付という性質上、<strong class="text-slate-800">決済完了後のキャンセル・返金、対価となる特別機能や物品の提供、ならびに個別の領収書発行には対応しておりません。</strong>金額をご確認のうえ、ご無理のない範囲でお手続きください。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0 mt-[8px]"></span>
+                  <span class="flex-1">未成年の方がご支援される場合は、必ず保護者の方の同意・確認を得たうえでご利用ください。</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="rounded-xl bg-slate-50/70 border border-slate-200/80 p-4 sm:p-6 space-y-4">
+              <h4 class="font-bold text-slate-900 flex items-center gap-3 text-xs sm:text-sm">
+                <span class="w-7 h-7 rounded-lg bg-lime-100 text-lime-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="map-pinned" class="w-4 h-4" stroke-width="1.75"></i>
+                </span>
+                <span>地図データ・動作環境に関するご注意</span>
+              </h4>
+              <ul class="space-y-3">
+                <li class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0 mt-[8px]"></span>
+                  <span class="flex-1">収録している国境線・面積・距離・時差（サマータイム非考慮の標準時目安）・3D比較数値等は、<strong class="text-slate-800">教育・視覚的学習を目的とした概算および参考情報</strong>です。公式手続き・渡航・航法・学術引用等には公的機関の最新資料をご確認ください。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0 mt-[8px]"></span>
+                  <span class="flex-1">3D地球儀および「比べっこ 3D」はブラウザの WebGL 技術を使用しています。古い端末や省電力モードでは描画に負荷がかかる場合があります。</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <span class="w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0 mt-[8px]"></span>
+                  <span class="flex-1">アプリの内容・機能は、予告なく改善・更新・公開調整を行う場合があります。あらかじめご了承ください。</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-center pt-2 pb-6">
+          <button
+            type="button"
+            id="backToTopFromAboutBtn"
+            class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition"
+          >
+            <i data-lucide="arrow-left" class="w-4 h-4" stroke-width="2"></i>
+            <span>地図・地球儀へ戻る</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       DEDICATED FULL-SCREEN LEARN / COMPARE / QUIZ PAGE
+       ============================================================ -->
+  <section
+    id="learnDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="学び・比較・クイズ画面"
+    class="hidden fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden"
+  >
+    <!-- Top Fixed Navigation Bar with Back & Close Buttons -->
+    <div class="bg-white border-b border-slate-200 shrink-0 shadow-sm">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            id="backToMapBtn"
+            class="inline-flex items-center gap-1.5 min-h-11 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0"
+          >
+            <i data-lucide="arrow-left" class="w-4 h-4" stroke-width="2"></i>
+            <span>地図に戻る</span>
+          </button>
+
+          <div class="flex items-center gap-2 min-w-0">
+            <i data-lucide="graduation-cap" class="w-4 h-4 text-lime-700 shrink-0 hidden sm:inline" stroke-width="1.75"></i>
+            <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">日本から見た世界を学ぶ</span>
+          </div>
+
+          <button
+            type="button"
+            id="closeLearnDrawerBtn"
+            aria-label="学び画面を閉じる"
+            class="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition shrink-0"
+          >
+            <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl overflow-x-auto thin-scroll" id="learnDrawerTabs">
+          <button type="button" class="learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition whitespace-nowrap" data-ltab="themes">
+            <i data-lucide="compass" class="w-3.5 h-3.5 text-lime-700" stroke-width="1.75"></i>
+            <span>7つの発見テーマ</span>
+          </button>
+          <button type="button" class="learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-ltab="shapes">
+            <i data-lucide="shapes" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <span>国の形</span>
+          </button>
+          <button type="button" class="learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-ltab="prefs">
+            <i data-lucide="map-pinned" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <span>日本の都道府県</span>
+          </button>
+          <button type="button" class="learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-ltab="records">
+            <i data-lucide="bar-chart-3" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <span>比べっこ 3D</span>
+          </button>
+          <button type="button" class="learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap" data-ltab="quiz">
+            <i data-lucide="help-circle" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <span>3D地球儀クイズ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scrollable Full-Page Content Area -->
+    <div id="learnDrawerContent" class="flex-1 overflow-y-auto thin-scroll">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+        <!-- Tab 1: 7 Discovery Themes -->
+        <div id="learnThemesPanel" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+        <!-- Tab: Country Shapes -->
+        <div id="learnShapesPanel" class="hidden flex flex-col gap-4 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-slate-200 p-3 sm:p-4">
+            <div class="space-y-1">
+              <p class="text-xs sm:text-[13px] text-slate-700 font-medium leading-relaxed">国の形を面積の大きい順に並べました。タップすると地図画面に戻ってその国を開きます。</p>
+              <p class="text-[11px] text-slate-500 flex items-center gap-1.5">
+                <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-white shadow-sm shrink-0"></span>
+                <span>シルエット内の<strong>赤い点</strong>は「首都（または国の中心）」の位置です。</span>
+              </p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" stroke-width="1.75"></i>
+              <input id="shapesSearchInput" type="text" placeholder="国名で絞り込む…" class="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:border-lime-700 outline-none text-xs" autocomplete="off" />
+            </div>
+          </div>
+          <div id="shapesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+          <button type="button" id="shapesMoreBtn" class="hidden self-center px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-700 transition">もっと見る</button>
+        </div>
+
+        <!-- Tab: 47 Prefectures (Lazy-loaded) -->
+        <div id="learnPrefsPanel" class="hidden text-left"></div>
+
+        <!-- Tab: World & Japan Records Compare (3D) -->
+        <div id="learnRecordsPanel" class="hidden flex flex-col gap-4 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1 bg-slate-200/75 p-1 rounded-xl" id="recordsScopeTabs">
+              <button type="button" class="rec-scope-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition inline-flex items-center gap-1.5" data-scope="world">
+                <i data-lucide="globe-2" class="w-3.5 h-3.5 text-lime-700" stroke-width="1.75"></i>
+                <span>世界と比べる</span>
+              </button>
+              <button type="button" class="rec-scope-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition inline-flex items-center gap-1.5" data-scope="japan">
+                <i data-lucide="map" class="w-3.5 h-3.5 text-rose-600" stroke-width="1.75"></i>
+                <span>日本の中で比べる</span>
+              </button>
+            </div>
+            <div id="recordsCatTabs" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+
+          <div id="recordsStageBox" class="relative w-full h-[330px] sm:h-[450px] rounded-2xl overflow-hidden border border-slate-200 bg-sky-50 shadow-sm">
+            <canvas id="recordsCanvas" class="block w-full h-full touch-none cursor-grab active:cursor-grabbing" aria-label="世界の比べっこ 3D"></canvas>
+
+            <!-- Top-right 3D Camera Controls for Compare Stage -->
+            <div class="absolute top-3 right-3 flex items-center gap-1.5">
+              <button
+                type="button"
+                id="toggleRecordsRotateBtn"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white border border-white/15 text-[11px] font-semibold backdrop-blur-md transition"
+                aria-pressed="false"
+                title="横移動と回転を切り替え"
+              >
+                <i data-lucide="move" id="recordsControlIcon" class="w-3.5 h-3.5 text-cyan-300" stroke-width="1.75"></i>
+                <span id="recordsControlLabel">移動中</span>
+              </button>
+              <button
+                type="button"
+                id="focusRecordBtn"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600/90 hover:bg-rose-600 text-white border border-white/20 text-[11px] font-semibold backdrop-blur-md transition"
+                title="選択中の対象に近づく"
+              >
+                <i data-lucide="crosshair" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                <span>選択にズーム</span>
+              </button>
+              <button
+                type="button"
+                id="resetRecordsCamBtn"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white border border-white/15 text-[11px] font-semibold backdrop-blur-md transition"
+                title="全体を見渡す"
+              >
+                <i data-lucide="scan" class="w-3.5 h-3.5 text-emerald-300" stroke-width="1.75"></i>
+                <span>全体</span>
+              </button>
+            </div>
+
+            <span id="recordsHintText" class="absolute left-3 bottom-3 right-3 sm:right-auto inline-block px-2.5 py-1 rounded-lg bg-slate-900/75 text-[10px] sm:text-[11px] text-slate-100 pointer-events-none truncate">
+              スライドで横・上下に移動 ・ ピンチ/ホイールで拡大 ・ タップで比較対象を選択
+            </span>
+          </div>
+
+          <div id="recordsReadout" class="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col gap-2"></div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3 sm:p-4 space-y-2">
+            <div class="text-xs font-bold text-slate-700 px-1 flex items-center justify-between">
+              <span>一覧から選ぶ（タップで3Dフォーカス）</span>
+              <span id="recordsLegendRef" class="text-[11px] font-normal text-amber-700">橙色＝日本の比較基準</span>
+            </div>
+            <div id="recordsBars" class="flex flex-col gap-1.5"></div>
+          </div>
+          <p id="recordsSourceNote" class="text-[11px] leading-relaxed">数値は公表されている値をもとにした概数です。資料や測り方によって異なる場合があります。</p>
+        </div>
+
+        <!-- Tab 2: 50-Nation & World Quiz -->
+        <div id="learnQuizPanel" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+            <div class="inline-flex items-center gap-1 bg-slate-100 p-1 rounded-xl" id="quizSuiteTabs">
+              <button type="button" class="quiz-suite-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition" data-qsuite="geo50">50カ国 国旗・形</button>
+              <button type="button" class="quiz-suite-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition" data-qsuite="world3d">日本から見た世界</button>
+            </div>
+            <span class="text-[11px] text-slate-500">答え合わせ後に地図画面へ移動して場所を確かめられます</span>
+          </div>
+
+          <div id="quiz50Container"></div>
+
+          <div id="quizWorldContainer" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <i data-lucide="help-circle" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
+                <span id="quizLevelBadge" class="px-2 py-0.5 rounded-full bg-lime-100 text-lime-800 text-[11px]">小学生向け</span>
+                <span id="quizCounterText" class="text-slate-500 font-medium">第1問 / 9問</span>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">
+                <button type="button" class="quiz-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-900 text-white" data-qlevel="all">全レベル</button>
+                <button type="button" class="quiz-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-200" data-qlevel="kids">小学生</button>
+                <button type="button" class="quiz-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-200" data-qlevel="student">中高・地理</button>
+                <button type="button" class="quiz-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-200" data-qlevel="adult">大人・教養</button>
+              </div>
+            </div>
+            <p id="quizQuestionText" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed"></p>
+            <div id="quizChoicesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+            <div id="quizFeedbackBox" class="hidden rounded-xl p-3.5 text-xs leading-relaxed space-y-2"></div>
+            <div class="flex items-center justify-between pt-2">
+              <span id="quizScoreText" class="text-xs font-semibold text-slate-500">正答数: 0</span>
+              <button type="button" id="nextQuizBtn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition">
+                <span>次の問題</span>
+                <i data-lucide="arrow-right" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       APPLICATION SCRIPT
+       ============================================================ -->
+  <script type="module">
+    import { GRID_BANDS, DIR_ANGLES, MAP_ITEMS } from './data/map_data.js';
+    import {
+      clamp,
+      formatJstDiff,
+      formatUtc,
+      haversineKm,
+      lonToUtcOffset
+    } from './js/geo_math.js';
+    import { MainWorldStage3D, PIN_ROLE_META, buildUltraHDGlobePack, classifyItemGeometry, classifyPinRole, resolveItemLatLon } from './js/globe_engine.js';
+    import {
+      DISCOVERY_THEMES,
+      QUIZ_BANK,
+      getKnowledgeForItem
+    } from './js/knowledge_db.js';
+    import {
+      featureStats,
+      findFeatureForItem,
+      formatArea,
+      loadCountryShapes,
+      resolveCountryMark,
+      shapeSvg,
+      shapesReady
+    } from './js/country_shapes.js';
+    import { MAP_ID_TO_C50 } from './js/countries_50.js';
+    import { createQuiz50Controller } from './js/quiz_50_ui.js';
+    import { JAPAN_RECORD_CATS, JAPAN_RECORDS, RECORD_CATS, RECORDS, formatRecordValue } from './data/records_data.js';
+    import { RecordsStage } from './js/records_3d.js';
+
+    const JAPAN_AREA_KM2 = 377975;
+
+    function renderCountryShapeBlock(item) {
+      if (!shapesReady() || item.category !== 'country') return '';
+      const feat = findFeatureForItem(item);
+      if (!feat) return '';
+      const c50 = MAP_ID_TO_C50[item.id];
+      const { totalKm2 } = featureStats(feat);
+      const mark = resolveCountryMark(item, feat);
+      const svg = shapeSvg(feat, { size: 168, mark, boxes: c50?.boxes });
+      if (!svg) return '';
+      const ratio = totalKm2 / JAPAN_AREA_KM2;
+      const ratioText = item.id === 'jp'
+        ? '日本の国土の大きさを基準にしています'
+        : ratio >= 1
+          ? `日本の約${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}倍の広さ`
+          : `日本の約${(1 / ratio) >= 10 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1)}分の1の広さ`;
+      return `
+        <div class="mt-4 sm:mt-5 rounded-xl border border-lime-200 bg-lime-50/60 p-3.5 sm:p-5 grid grid-cols-[124px_1fr] sm:grid-cols-[164px_1fr] gap-3.5 sm:gap-6 items-center text-left">
+          <div class="w-[124px] h-[124px] sm:w-[164px] sm:h-[164px] rounded-xl bg-white border border-lime-200 p-1.5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block shadow-2xs">${svg}</div>
+          <div class="min-w-0 flex flex-col justify-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-bold text-lime-900 inline-flex items-center gap-1">
+                <i data-lucide="shapes" class="w-3.5 h-3.5 shrink-0" stroke-width="1.75"></i>
+                <span>国の形・面積</span>
+              </span>
+              ${c50?.capital ? `<span class="text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-lime-200 text-lime-900">首都: ${c50.capital}</span>` : ''}
+            </div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              ${c50?.flag ? `<div class="w-12 h-8 sm:w-[68px] sm:h-[44px] rounded overflow-hidden border border-slate-200 shadow-xs bg-white shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</div>` : ''}
+              <div class="min-w-0">
+                <div class="text-base sm:text-xl font-bold text-slate-900 leading-tight">${formatArea(totalKm2)}</div>
+              </div>
+            </div>
+            <div class="text-xs sm:text-[13px] font-medium text-lime-950 leading-snug">${ratioText}</div>
+          </div>
+          <p class="col-span-2 pt-2.5 border-t border-lime-200/70 text-[11px] text-slate-600 leading-relaxed flex items-start sm:items-center gap-1.5">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-white shadow-sm shrink-0 mt-1 sm:mt-0"></span>
+            <span><strong>赤い点</strong>は${c50?.capital ? `首都（${c50.capital}）` : 'この国の中心'}の位置です（海外領土を除いた本土シルエット）。</span>
+          </p>
+        </div>`;
+    }
+
+    const state = {
+      query: '',
+      isSearchEditing: false,
+      category: 'all',
+      regionFilter: 'all',
+      gridFilter: 'ALL',
+      sortBy: 'relevance',
+      mainMode: 'globe',
+      selectedId: 'jp',
+      parentCountryId: 'jp',
+      isBottomSheetOpen: false,
+      jstHourOffset: null,
+      reversePoint: null,
+      activeThemeId: null,
+      learnLevel: 'kids', // 'kids' | 'student' | 'adult'
+      quizLevelFilter: 'all',
+      quizIndex: 0,
+      quizAnsweredIdx: null,
+      quizScore: 0,
+      displayLimit: 60
+    };
+
+    let stage3d = null;
+    let quiz50Ctrl = null;
+
+    const TEX_CYCLE = [
+      { key: 'vector4k', label: '地図' },
+      { key: 'satellite4k', label: '衛星' }
+    ];
+
+    function getBaseJstMinutes() {
+      if (state.jstHourOffset !== null) {
+        return Math.round(state.jstHourOffset * 60);
+      }
+      const now = new Date();
+      const utcMins = now.getUTCHours() * 60 + now.getUTCMinutes();
+      return (utcMins + 9 * 60) % 1440;
+    }
+
+    function getLocalTimeForOffset(utcOffset) {
+      const jstMins = getBaseJstMinutes();
+      const diffMins = (utcOffset - 9) * 60;
+      let total = jstMins + diffMins;
+      let dayTag = '同日';
+      if (total < 0) {
+        total += 1440;
+        dayTag = '前日';
+      } else if (total >= 1440) {
+        total -= 1440;
+        dayTag = '翌日';
+      }
+      const hh = Math.floor(total / 60);
+      const mm = total % 60;
+      return {
+        hh,
+        mm,
+        dayTag,
+        text: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`
+      };
+    }
+
+    function categoryMeta(cat) {
+      switch (cat) {
+        case 'country': return { label: '国・地域', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+        case 'city': return { label: '都市', cls: 'bg-rose-50 text-rose-800 border-rose-200' };
+        case 'lake': return { label: '湖', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200' };
+        case 'island': return { label: '島・諸島', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
+        case 'ocean': return { label: '海・海峡', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
+        case 'landform': return { label: '地形・山脈', cls: 'bg-lime-50 text-lime-800 border-lime-200' };
+        case 'feature': return { label: '地図の仕組み', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+        default: return { label: 'その他', cls: 'bg-slate-50 text-slate-700 border-slate-200' };
+      }
+    }
+
+    function normalizeText(str) {
+      return (str || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    }
+
+    function scoreItem(item, rawQuery) {
+      const q = normalizeText(rawQuery);
+      if (!q) return 10;
+      const tokens = q.split(' ').filter(Boolean);
+      const utcStr = formatUtc(lonToUtcOffset(item.lonBand)).toLowerCase();
+      const jstDiff = formatJstDiff(lonToUtcOffset(item.lonBand)).toLowerCase();
+      const hay = normalizeText([
+        item.name,
+        item.yomi,
+        item.region,
+        item.grid,
+        'グリッド ' + item.grids.join(' '),
+        item.tokyoDir + ' 東京から' + item.tokyoDir,
+        utcStr,
+        jstDiff,
+        item.summary,
+        item.tags.join(' ')
+      ].join(' '));
+
+      let totalScore = 0;
+      const itemNameNorm = normalizeText(item.name);
+      const itemYomiNorm = normalizeText(item.yomi);
+      for (const t of tokens) {
+        if (!hay.includes(t)) return 0;
+        if (itemNameNorm === t) totalScore += 140;
+        else if (itemNameNorm.startsWith(t)) totalScore += 80 - Math.min(25, itemNameNorm.length);
+        else if (itemNameNorm.includes(t)) totalScore += 45;
+        else if (itemYomiNorm.includes(t)) totalScore += 30;
+        else if (item.grids.some(g => g.toLowerCase() === t)) totalScore += 25;
+        else totalScore += 10;
+      }
+      if (MAP_ID_TO_C50[item.id]) totalScore += 30;
+      if (item.category === 'country') totalScore += 14;
+      if (!item.id.startsWith('x_')) totalScore += 16;
+      return totalScore;
+    }
+
+    function getFilteredItems() {
+      let list = MAP_ITEMS.map(item => {
+        const score = scoreItem(item, state.query);
+        let dist = null;
+        if (state.reversePoint) {
+          if (typeof state.reversePoint.lat === 'number' && typeof state.reversePoint.lon === 'number') {
+            const g = resolveItemLatLon(item);
+            dist = haversineKm(g.lat, g.lon, state.reversePoint.lat, state.reversePoint.lon);
+          } else if (item.sheet === state.reversePoint.sheet) {
+            dist = Math.hypot(item.x - state.reversePoint.x, item.y - state.reversePoint.y);
+          }
+        }
+        return { ...item, _score: score, _dist: dist };
+      });
+
+      if (state.reversePoint) {
+        list = list.filter(i => i._dist !== null);
+        list.sort((a, b) => a._dist - b._dist);
+        return list.slice(0, 8);
+      }
+
+      if (state.activeThemeId) {
+        const theme = DISCOVERY_THEMES.find(t => t.id === state.activeThemeId);
+        if (theme) {
+          const orderMap = new Map(theme.filterIds.map((id, idx) => [id, idx]));
+          list = list.filter(i => orderMap.has(i.id));
+          list.sort((a, b) => orderMap.get(a.id) - orderMap.get(b.id));
+          return list;
+        }
+      }
+
+      if (state.query.trim()) list = list.filter(i => i._score > 0);
+      if (state.category === 'nature') {
+        list = list.filter(i => i.category === 'island' || i.category === 'ocean' || i.category === 'lake' || i.category === 'landform');
+      } else if (state.category !== 'all') {
+        list = list.filter(i => i.category === state.category);
+      }
+
+      if (state.regionFilter !== 'all') list = list.filter(i => i.region === state.regionFilter);
+      if (state.gridFilter !== 'ALL') list = list.filter(i => i.grids.includes(state.gridFilter));
+
+      const gridOrder = code => {
+        const idx = GRID_BANDS.findIndex(b => b.code === code);
+        return idx === -1 ? 99 : idx;
+      };
+
+      if (state.sortBy === 'relevance') {
+        list.sort((a, b) => b._score - a._score || gridOrder(a.grids[0]) - gridOrder(b.grids[0]));
+      } else if (state.sortBy === 'grid') {
+        list.sort((a, b) => gridOrder(a.grids[0]) - gridOrder(b.grids[0]) || a.name.localeCompare(b.name, 'ja'));
+      } else if (state.sortBy === 'timezone') {
+        list.sort((a, b) => lonToUtcOffset(a.lonBand) - lonToUtcOffset(b.lonBand));
+      } else if (state.sortBy === 'name') {
+        list.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+      }
+
+      return list;
+    }
+
+    function buildClockSvg(hh, mm) {
+      const hourAngle = ((hh % 12) + mm / 60) * 30;
+      const minAngle = mm * 6;
+      let ticks = '';
+      for (let i = 0; i < 12; i++) {
+        const a = i * 30;
+        const len = i % 3 === 0 ? 5 : 3;
+        const sw = i % 3 === 0 ? 1.8 : 1;
+        ticks += `<line x1="40" y1="6" x2="40" y2="${6 + len}" stroke="#64748b" stroke-width="${sw}" transform="rotate(${a} 40 40)" />`;
+      }
+      return `
+        <svg viewBox="0 0 80 80" class="w-14 h-14 shrink-0" aria-label="現地時刻のアナログ時計">
+          <circle cx="40" cy="40" r="36" fill="#fffbeb" stroke="#b45309" stroke-width="2.5" />
+          <circle cx="40" cy="40" r="32" fill="none" stroke="#fde68a" stroke-width="1" />
+          ${ticks}
+          <line x1="40" y1="40" x2="40" y2="21" stroke="#1e293b" stroke-width="3" stroke-linecap="round" transform="rotate(${hourAngle} 40 40)" />
+          <line x1="40" y1="40" x2="40" y2="14" stroke="#3f6212" stroke-width="2" stroke-linecap="round" transform="rotate(${minAngle} 40 40)" />
+          <circle cx="40" cy="40" r="3" fill="#b45309" />
+        </svg>
+      `;
+    }
+
+    function buildCompassSvg(dirLabel, originName) {
+      const angle = DIR_ANGLES[dirLabel];
+      const isCenter = angle === null || angle === undefined;
+      return `
+        <svg viewBox="0 0 96 96" class="w-16 h-16 shrink-0" aria-label="${originName}からの方位コンパス">
+          <circle cx="48" cy="48" r="42" fill="#f0fdf4" stroke="#3f6212" stroke-width="2" />
+          <circle cx="48" cy="48" r="28" fill="none" stroke="#bbf7d0" stroke-width="1" stroke-dasharray="2 2" />
+          <line x1="48" y1="10" x2="48" y2="86" stroke="#dcfce7" stroke-width="1" />
+          <line x1="10" y1="48" x2="86" y2="48" stroke="#dcfce7" stroke-width="1" />
+          <text x="48" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#dc2626">北</text>
+          <text x="48" y="88" text-anchor="middle" font-size="8" font-weight="600" fill="#475569">南</text>
+          <text x="84" y="51" text-anchor="middle" font-size="8" font-weight="600" fill="#475569">東</text>
+          <text x="12" y="51" text-anchor="middle" font-size="8" font-weight="600" fill="#475569">西</text>
+          ${isCenter
+            ? `<circle cx="48" cy="48" r="6" fill="#dc2626" /><circle cx="48" cy="48" r="11" fill="none" stroke="#dc2626" stroke-width="1.5" />`
+            : `<g transform="rotate(${angle} 48 48)">
+                <polygon points="48,18 43,48 53,48" fill="#dc2626" />
+                <polygon points="48,74 44,48 52,48" fill="#94a3b8" />
+                <circle cx="48" cy="48" r="3.5" fill="#1e293b" />
+              </g>`
+          }
+        </svg>
+      `;
+    }
+
+    function syncSpinButtonUI(enabled) {
+      const spinBtn = document.getElementById('toggleSpinBtn');
+      const spinLbl = document.getElementById('spinBtnLabel');
+      const spinDot = document.getElementById('spinDot');
+      if (!spinBtn) return;
+      spinBtn.className = enabled
+        ? 'inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/85 hover:bg-slate-900 text-emerald-300 border border-emerald-400/50 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg'
+        : 'inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg';
+      if (spinDot) {
+        spinDot.className = enabled
+          ? 'w-2 h-2 rounded-full bg-emerald-400 transition-colors'
+          : 'w-2 h-2 rounded-full bg-slate-400 transition-colors';
+      }
+      if (spinLbl) spinLbl.textContent = enabled ? '回転中' : '自動回転';
+    }
+
+    function renderGridBar() {
+      const container = document.getElementById('gridButtons');
+      const allBtn = document.getElementById('gridAllBtn');
+      allBtn.className = state.gridFilter === 'ALL'
+        ? 'grid-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-bold bg-lime-700 text-white shadow-sm transition'
+        : 'grid-btn shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
+
+      container.innerHTML = GRID_BANDS.map(b => {
+        const active = state.gridFilter === b.code;
+        const sep = b.code === 'M' ? '<span class="mx-1 h-4 w-px bg-slate-300 shrink-0"></span>' : '';
+        return `${sep}<button type="button" class="grid-btn shrink-0 w-7 h-7 rounded-md text-xs font-bold transition ${
+          active ? 'bg-amber-400 text-slate-900 shadow-sm ring-1 ring-amber-600' : 'bg-slate-100 hover:bg-lime-100 text-slate-700'
+        }" data-grid="${b.code}" title="グリッド ${b.code}（${b.label}）">${b.code}</button>`;
+      }).join('');
+    }
+
+    function renderLearnThemes() {
+      const el = document.getElementById('learnThemesPanel');
+      el.innerHTML = DISCOVERY_THEMES.map(theme => {
+        const active = state.activeThemeId === theme.id;
+        return `
+          <button type="button" data-theme="${theme.id}" class="theme-card text-left p-4 rounded-2xl border shadow-sm transition flex flex-col justify-between gap-2.5 ${
+            active
+              ? 'border-lime-600 bg-lime-50 ring-2 ring-lime-500/40'
+              : 'border-slate-200 bg-white hover:border-lime-500 hover:shadow-md'
+          }">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700">${theme.tag}</span>
+                <span class="text-[11px] font-bold text-lime-700">${theme.filterIds.length}地点</span>
+              </div>
+              <div class="text-sm font-bold text-slate-900 leading-snug">${theme.title}</div>
+              <p class="text-xs text-slate-600 leading-relaxed line-clamp-2">${theme.insight}</p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-end text-[11px] font-bold text-lime-700">
+              <span>地球儀でめぐる →</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function getFilteredQuizzes() {
+      if (state.quizLevelFilter === 'all') return QUIZ_BANK;
+      return QUIZ_BANK.filter(q => q.level === state.quizLevelFilter);
+    }
+
+    function renderQuizPanel() {
+      const quizzes = getFilteredQuizzes();
+      if (quizzes.length === 0) return;
+      const idx = state.quizIndex % quizzes.length;
+      const q = quizzes[idx];
+
+      document.getElementById('quizLevelBadge').textContent = q.levelLabel;
+      document.getElementById('quizCounterText').textContent = `第${idx + 1}問 / ${quizzes.length}問`;
+      document.getElementById('quizQuestionText').textContent = q.question;
+      document.getElementById('quizScoreText').textContent = `正答数: ${state.quizScore}`;
+
+      const grid = document.getElementById('quizChoicesGrid');
+      grid.innerHTML = q.choices.map((ch, i) => {
+        let cls = 'quiz-choice-btn text-left p-2.5 rounded-lg border text-xs font-semibold transition ';
+        if (state.quizAnsweredIdx === null) {
+          cls += 'bg-white border-slate-300 hover:border-lime-600 hover:bg-lime-50 text-slate-800';
+        } else if (i === q.answerIdx) {
+          cls += 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-500';
+        } else if (i === state.quizAnsweredIdx) {
+          cls += 'bg-rose-50 border-rose-400 text-rose-900';
+        } else {
+          cls += 'bg-white border-slate-200 text-slate-400';
+        }
+        return `<button type="button" data-qchoice="${i}" class="${cls}">${ch.label}</button>`;
+      }).join('');
+
+      const fb = document.getElementById('quizFeedbackBox');
+      if (state.quizAnsweredIdx !== null) {
+        const isCorrect = state.quizAnsweredIdx === q.answerIdx;
+        const targetId = q.choices[q.answerIdx].targetId;
+        fb.classList.remove('hidden');
+        fb.className = isCorrect
+          ? 'rounded-lg p-3 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-950 space-y-2'
+          : 'rounded-lg p-3 text-xs leading-relaxed bg-amber-50 border border-amber-200 text-amber-950 space-y-2';
+        fb.innerHTML = `
+          <div><strong>${isCorrect ? '正解！' : 'おしい！'}</strong> ${q.explanation}</div>
+          ${targetId ? `<div><button type="button" class="world-quiz-jump inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-lime-700 hover:bg-lime-800 text-white text-[11px] font-bold transition" data-jump-id="${targetId}"><i data-lucide="globe-2" class="w-3.5 h-3.5" stroke-width="1.75"></i><span>3D地球儀で確かめる</span></button></div>` : ''}
+        `;
+      } else {
+        fb.classList.add('hidden');
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const POPULAR_JUMP_IDS = ['jp', 'us', 'fr', 'uk', 'br', 'au', 'isl_minamitorishima', 'pacific', 'feat_equator', 'tokyo', 'ny', 'london'];
+
+    function syncDeskControlUI() {
+      const rotBtn = document.getElementById('toggleDeskRotateBtn');
+      const iconWrap = document.getElementById('deskControlIconWrap');
+      const lblEl = document.getElementById('deskControlLabel');
+      const hintEl = document.getElementById('stageHintText');
+      const isRot = Boolean(stage3d && stage3d.deskRotateMode);
+
+      if (rotBtn && lblEl) {
+        rotBtn.setAttribute('aria-pressed', String(isRot));
+        rotBtn.className = isRot
+          ? 'inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-amber-400 text-slate-950 border border-amber-200 text-[11px] font-bold backdrop-blur-md transition whitespace-nowrap shadow-lg'
+          : 'inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg';
+        lblEl.textContent = isRot ? '傾き' : '移動';
+        if (iconWrap) {
+          iconWrap.innerHTML = `<i data-lucide="${isRot ? 'rotate-3d' : 'move'}" class="w-3.5 h-3.5 ${isRot ? 'text-slate-950' : 'text-cyan-300'}" stroke-width="1.75"></i>`;
+        }
+      }
+
+      if (hintEl) {
+        if (state.mainMode === 'desk3d') {
+          hintEl.textContent = isRot
+            ? 'ドラッグで傾き回転・ピンチで拡大・ピンタップで詳細'
+            : 'スライドで上下左右に移動・ピンチで拡大・ピンタップで詳細';
+        } else {
+          hintEl.textContent = 'ドラッグで回転・ピンチで拡大・ピンタップで詳細';
+        }
+      }
+    }
+
+    const COUNTRY_TAG_ALIASES = {
+      jp: ['日本'],
+      cn: ['中国', '中華人民共和国'],
+      kr: ['韓国', '大韓民国'],
+      us: ['アメリカ', 'アメリカ合衆国', '米国'],
+      uk: ['イギリス', '英国'],
+      ru: ['ロシア'],
+      de: ['ドイツ'],
+      fr: ['フランス'],
+      it: ['イタリア'],
+      es: ['スペイン'],
+      eg: ['エジプト'],
+      br: ['ブラジル'],
+      au: ['オーストラリア'],
+      in: ['インド'],
+      ca: ['カナダ'],
+      mx: ['メキシコ'],
+      id: ['インドネシア'],
+      th: ['タイ'],
+      vn: ['ベトナム'],
+      ph: ['フィリピン'],
+      tr: ['トルコ'],
+      sa: ['サウジアラビア'],
+      za: ['南アフリカ']
+    };
+
+    /**
+     * Collects up to maxCount diverse related pins (city, nature, water, heritage/topic) for a country.
+     */
+    function findRelatedItemsForCountry(countryItem, maxCount = 7) {
+      if (!countryItem || countryItem.category !== 'country') return [];
+      const baseName = countryItem.name.replace(/[（(][^）)]*[）)]/g, '').trim();
+      const aliasList = Array.from(new Set([
+        ...(COUNTRY_TAG_ALIASES[countryItem.id] || []),
+        countryItem.name,
+        baseName
+      ].filter(Boolean)));
+      const aliasSet = new Set(aliasList);
+      const c50 = MAP_ID_TO_C50[countryItem.id];
+      const capName = c50?.capital || '';
+      const anchorGeo = resolveItemLatLon(countryItem);
+
+      const tagged = [];
+      for (const it of MAP_ITEMS) {
+        if (!it || it.id === countryItem.id || it.category === 'country') continue;
+        if (classifyItemGeometry(it).kind === 'line') continue;
+        const tags = it.tags || [];
+        const exactTagHit = tags.some(t => aliasSet.has(t));
+        const isCapital = capName && (it.name === capName || it.name.includes(capName));
+        if (!exactTagHit && !isCapital) continue;
+
+        const g = resolveItemLatLon(it);
+        const dist = haversineKm(anchorGeo.lat, anchorGeo.lon, g.lat, g.lon);
+        // Keep overseas islands/territories when explicitly tagged, otherwise stay within reasonable national envelope
+        if (dist > 3800 && !isCapital && it.category !== 'island') continue;
+
+        const role = classifyPinRole(it).role;
+        let weight = 0;
+        if (!it.id.startsWith('cx_')) weight += 45;
+        if (isCapital) weight += 80;
+        if (exactTagHit) weight += 35;
+        if (tags.includes('世界遺産') || tags.includes('日本最長') || tags.includes('日本最大') || tags.includes('世界最大')) weight += 28;
+        if (it.category === 'landform' || it.category === 'lake' || it.category === 'island') weight += 12;
+        // Prefer geographically spread items rather than stacking right on top of the country center pin
+        if (dist >= 220) weight += 18;
+        else if (dist < 120 && !isCapital) weight -= 16;
+        tagged.push({ item: it, role, dist, geo: g, weight });
+      }
+
+      // Geographic fallback for smaller countries with fewer explicit tags
+      if (tagged.length < 3) {
+        for (const it of MAP_ITEMS) {
+          if (!it || it.id === countryItem.id || it.category === 'country') continue;
+          if (classifyItemGeometry(it).kind !== 'point') continue;
+          if (tagged.some(x => x.item.id === it.id)) continue;
+          const g = resolveItemLatLon(it);
+          const dist = haversineKm(anchorGeo.lat, anchorGeo.lon, g.lat, g.lon);
+          if (dist <= 650) {
+            tagged.push({ item: it, role: classifyPinRole(it).role, dist, geo: g, weight: Math.max(1, 30 - dist / 25) });
+          }
+        }
+      }
+
+      tagged.sort((a, b) => b.weight - a.weight || a.dist - b.dist);
+
+      const picked = [];
+      const roleCaps = { city: 2, topic: 2, nature: 2, water: 1 };
+      const roleCounts = { city: 0, topic: 0, nature: 0, water: 0 };
+
+      const tryPick = (respectRoleCap, minDistKm, minFromCenterKm) => {
+        for (const cand of tagged) {
+          if (picked.length >= maxCount) break;
+          if (picked.some(p => p.id === cand.item.id)) continue;
+          if (cand.dist < minFromCenterKm) continue;
+          if (respectRoleCap && (roleCounts[cand.role] || 0) >= (roleCaps[cand.role] || 2)) continue;
+          const tooClose = picked.some(p => {
+            const pg = resolveItemLatLon(p);
+            return haversineKm(pg.lat, pg.lon, cand.geo.lat, cand.geo.lon) < minDistKm;
+          });
+          if (tooClose) continue;
+          picked.push(cand.item);
+          roleCounts[cand.role] = (roleCounts[cand.role] || 0) + 1;
+        }
+      };
+
+      tryPick(true, 340, 200);
+      if (picked.length < maxCount) tryPick(false, 180, 90);
+      if (picked.length < maxCount) tryPick(false, 55, 0);
+      return picked;
+    }
+
+    function renderLegendList() {
+      const listEl = document.getElementById('stageLegendList');
+      if (!listEl) return;
+      const roles = ['city', 'topic', 'nature', 'water', 'country'].map(k => PIN_ROLE_META[k]);
+      listEl.innerHTML = [
+        `<div class="flex items-center gap-2">
+           <span class="w-4 h-4 rounded-full bg-rose-600 border-2 border-white shadow shrink-0 inline-block"></span>
+           <span class="font-semibold text-slate-900">選択中の地点（先端が正確な位置）</span>
+         </div>`,
+        ...roles.map(r => `
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full border border-white text-white flex items-center justify-center shrink-0 [&>svg]:w-2.5 [&>svg]:h-2.5 shadow-2xs" style="background:${r.bg}">${r.svg}</span>
+            <span class="text-slate-700 font-medium">${r.label}</span>
+          </div>
+        `)
+      ].join('');
+    }
+
+    function renderPinBottomSheet(item) {
+      const sheet = document.getElementById('pinBottomSheet');
+      const stageEl = document.getElementById('viewer3dStage');
+      if (!sheet || !item) return;
+
+      const meta = categoryMeta(item.category);
+      const roleMeta = classifyPinRole(item);
+      const flagOrDotEl = document.getElementById('bsFlagOrDot');
+      const titleEl = document.getElementById('bsTitle');
+      const catBadgeEl = document.getElementById('bsCatBadge');
+      const metaEl = document.getElementById('bsMeta');
+      const summaryEl = document.getElementById('bsSummary');
+      const backBtn = document.getElementById('bsBackCountryBtn');
+
+      const c50 = item.category === 'country' ? MAP_ID_TO_C50[item.id] : null;
+      if (flagOrDotEl) {
+        if (c50?.flag) {
+          flagOrDotEl.innerHTML = `<span class="w-7 h-5 rounded overflow-hidden border border-slate-200 shadow-xs inline-block [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</span>`;
+        } else {
+          flagOrDotEl.innerHTML = `<span class="w-6 h-6 rounded-full border-2 border-white shadow flex items-center justify-center text-white [&>svg]:w-3.5 [&>svg]:h-3.5" style="background:${roleMeta.bg}">${roleMeta.svg}</span>`;
+        }
+      }
+
+      if (titleEl) titleEl.textContent = item.name;
+      if (catBadgeEl) {
+        catBadgeEl.textContent = item.category === 'country' ? meta.label : roleMeta.label;
+        catBadgeEl.className = `text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${meta.cls}`;
+      }
+
+      const selGeo = resolveItemLatLon(item);
+      const distKm = Math.round(haversineKm(35.69, 139.69, selGeo.lat, selGeo.lon));
+      const localTime = getLocalTimeForOffset(lonToUtcOffset(item.lonBand));
+      const distPart = item.tokyoDir === '中心'
+        ? '日本基準点'
+        : `日本から${item.tokyoDir || '方位'} · 約${distKm.toLocaleString()}km`;
+      if (metaEl) {
+        metaEl.textContent = `${distPart} · 現地 ${localTime.text} (${item.region})`;
+      }
+      if (summaryEl) summaryEl.textContent = item.summary;
+
+      if (backBtn) {
+        const parentC = state.parentCountryId ? MAP_ITEMS.find(i => i.id === state.parentCountryId) : null;
+        if (parentC && parentC.id !== item.id) {
+          backBtn.textContent = `${parentC.name}へ`;
+          backBtn.dataset.backCountryId = parentC.id;
+          backBtn.classList.remove('hidden');
+        } else {
+          backBtn.classList.add('hidden');
+        }
+      }
+
+      sheet.classList.remove('hidden');
+      if (stageEl) stageEl.classList.add('has-pin-sheet');
+      state.isBottomSheetOpen = true;
+    }
+
+    function closePinBottomSheet() {
+      const sheet = document.getElementById('pinBottomSheet');
+      const stageEl = document.getElementById('viewer3dStage');
+      if (sheet) sheet.classList.add('hidden');
+      if (stageEl) stageEl.classList.remove('has-pin-sheet');
+      state.isBottomSheetOpen = false;
+    }
+
+    function syncSearchBarDisplay() {
+      const input = document.getElementById('searchInput');
+      const badge = document.getElementById('activePlaceBadge');
+      const mobChip = document.getElementById('mobilePlaceMetaChip');
+      const flagSlot = document.getElementById('searchFlagSlot');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const leadIcon = document.getElementById('searchLeadingIcon');
+      if (!input || !badge) return;
+
+      const selected = state.selectedId ? MAP_ITEMS.find(i => i.id === state.selectedId) : null;
+      if (leadIcon) leadIcon.setAttribute('data-lucide', 'search');
+
+      if (!state.isSearchEditing) {
+        if (selected) {
+          const meta = categoryMeta(selected.category);
+          const roleMeta = classifyPinRole(selected);
+          const c50 = selected.category === 'country' ? MAP_ID_TO_C50[selected.id] : null;
+          input.value = selected.name;
+          input.placeholder = '国名・都市・海を入力して検索…';
+          input.classList.add('font-bold');
+          input.classList.remove('font-normal');
+          if (flagSlot) {
+            if (c50?.flag) {
+              flagSlot.innerHTML = `<span class="w-[22px] h-[15px] rounded-[2px] overflow-hidden border border-slate-200 inline-block [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</span>`;
+            } else {
+              flagSlot.innerHTML = `<span class="w-5 h-5 rounded-full flex items-center justify-center text-white [&>svg]:w-3 [&>svg]:h-3" style="background:${roleMeta.bg}">${roleMeta.svg}</span>`;
+            }
+            flagSlot.classList.remove('hidden');
+          }
+          const badgeTxt = `${meta.label} · ${selected.region}`;
+          badge.textContent = badgeTxt;
+          badge.classList.remove('hidden');
+          badge.classList.add('hidden', 'sm:inline-flex');
+          if (mobChip) {
+            mobChip.textContent = badgeTxt;
+            mobChip.classList.remove('hidden');
+            mobChip.classList.add('inline-flex', 'sm:hidden');
+          }
+          if (clearBtn) clearBtn.classList.remove('hidden');
+        } else {
+          input.value = state.query || '';
+          input.placeholder = '国名・都市・海を入力して検索…';
+          input.classList.remove('font-bold');
+          input.classList.add('font-normal');
+          if (flagSlot) flagSlot.classList.add('hidden');
+          badge.className = 'hidden';
+          if (mobChip) mobChip.className = 'hidden';
+          if (clearBtn) clearBtn.classList.toggle('hidden', !input.value.trim());
+        }
+      } else {
+        if (flagSlot) flagSlot.classList.add('hidden');
+        badge.className = 'hidden';
+        if (mobChip) mobChip.className = 'hidden';
+        input.classList.remove('font-bold');
+        input.classList.add('font-normal');
+        if (clearBtn) clearBtn.classList.toggle('hidden', !input.value && !selected);
+      }
+    }
+
+    function renderSearchDropdown(rawInput) {
+      const dd = document.getElementById('searchDropdown');
+      if (!dd) return;
+      const q = (rawInput || '').trim();
+      let candidates;
+      if (!q) {
+        candidates = POPULAR_JUMP_IDS
+          .map(id => MAP_ITEMS.find(i => i.id === id))
+          .filter(Boolean);
+      } else {
+        candidates = MAP_ITEMS
+          .map(it => ({ it, sc: scoreItem(it, q) }))
+          .filter(x => x.sc > 0)
+          .sort((a, b) => b.sc - a.sc)
+          .slice(0, 10)
+          .map(x => x.it);
+      }
+
+      const selected = MAP_ITEMS.find(i => i.id === state.selectedId);
+      const headerHtml = q
+        ? `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+             <span>「${q}」の候補（タップで即移動）</span>
+             <button type="button" data-filter-query="${q.replace(/"/g, '&quot;')}" class="text-lime-700 font-bold hover:underline">一覧もこの語で絞る</button>
+           </div>`
+        : `<div class="px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
+             <span>よく見られる場所（入力で即検索）</span>
+             ${selected ? `<span class="text-slate-400 truncate ml-2">現在：${selected.name}</span>` : ''}
+           </div>`;
+
+      const listHtml = candidates.length
+        ? candidates.map(it => {
+            const meta = categoryMeta(it.category);
+            return `
+              <button type="button" data-pick-id="${it.id}" class="search-dd-item w-full text-left px-3 py-2 hover:bg-lime-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2 transition">
+                <div class="min-w-0 flex items-center gap-2">
+                  <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${it.name}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0 ${meta.cls}">${meta.label}</span>
+                  <span class="text-[11px] text-slate-500 shrink-0">${it.region}</span>
+                </div>
+                <span class="text-[10px] font-bold text-lime-700 shrink-0">移動 →</span>
+              </button>`;
+          }).join('')
+        : `<div class="px-4 py-5 text-center text-xs text-slate-500">一致する場所が見つかりませんでした</div>`;
+
+      dd.innerHTML = headerHtml + listHtml;
+      dd.classList.remove('hidden');
+    }
+
+    function pickBestMatchingItem(prevItem, newItems) {
+      if (!newItems || newItems.length === 0) return null;
+      if (!prevItem) return newItems[0].id;
+      if (newItems.some(i => i.id === prevItem.id)) return prevItem.id;
+
+      // 1) Country -> City: find capital or city belonging to that country
+      if (prevItem.category === 'country' && state.category === 'city') {
+        const c50 = MAP_ID_TO_C50[prevItem.id];
+        if (c50 && c50.capital) {
+          const capHit = newItems.find(i => i.name === c50.capital || i.name.includes(c50.capital) || c50.capital.includes(i.name));
+          if (capHit) return capHit.id;
+        }
+        const tagHit = newItems.find(i =>
+          !i.id.startsWith('cx_') &&
+          (i.tags.includes(prevItem.name) || (i.summary && i.summary.includes(prevItem.name)))
+        );
+        if (tagHit) return tagHit.id;
+      }
+
+      // 2) City -> Country: find country matching capital or city tags
+      if (prevItem.category === 'city' && state.category === 'country') {
+        for (const [mapId, c50] of Object.entries(MAP_ID_TO_C50)) {
+          if (c50.capital && (prevItem.name === c50.capital || prevItem.name.includes(c50.capital))) {
+            const cHit = newItems.find(i => i.id === mapId);
+            if (cHit) return cHit.id;
+          }
+        }
+        const countryFromTag = newItems.find(i => prevItem.tags.includes(i.name) || (prevItem.summary && prevItem.summary.includes(i.name)));
+        if (countryFromTag) return countryFromTag.id;
+      }
+
+      // 3) Geographic nearest match from previous selection (prevents random Madrid jumps)
+      const prevGeo = resolveItemLatLon(prevItem);
+      let bestId = newItems[0].id;
+      let bestDist = Infinity;
+      for (const cand of newItems) {
+        const g = resolveItemLatLon(cand);
+        let d = haversineKm(prevGeo.lat, prevGeo.lon, g.lat, g.lon);
+        // Prefer major/non-cx entries slightly when distance is very close
+        if (!cand.id.startsWith('cx_')) d *= 0.92;
+        if (d < bestDist) {
+          bestDist = d;
+          bestId = cand.id;
+        }
+      }
+      return bestId;
+    }
+
+    function renderResults(items) {
+      const listEl = document.getElementById('resultsList');
+      const headingEl = document.getElementById('resultHeading');
+      document.getElementById('resultCount').textContent = items.length;
+
+      if (headingEl) {
+        if (state.reversePoint) {
+          headingEl.textContent = 'タップ地点の周辺（近い順）';
+        } else if (state.activeThemeId) {
+          headingEl.textContent = 'テーマの収録地点';
+        } else if (state.query.trim()) {
+          headingEl.textContent = `「${state.query.trim()}」の該当スポット`;
+        } else if (state.category !== 'all') {
+          const catNames = { country: '国・地域', city: '都市', nature: '海・山・島', feature: '地図の仕組み' };
+          headingEl.textContent = `「${catNames[state.category] || '絞り込み'}」の一覧`;
+        } else {
+          headingEl.textContent = '収録スポット一覧';
+        }
+      }
+
+      const themeBanner = document.getElementById('activeThemeBanner');
+      const stopsEl = document.getElementById('activeThemeStops');
+      if (state.activeThemeId) {
+        const theme = DISCOVERY_THEMES.find(t => t.id === state.activeThemeId);
+        if (theme) {
+          themeBanner.classList.remove('hidden');
+          document.getElementById('activeThemeTitle').textContent = `${theme.title}（全${items.length}地点）`;
+          document.getElementById('activeThemeInsight').textContent = theme.insight;
+          if (stopsEl && items.length > 0) {
+            stopsEl.innerHTML = items.map((it, idx) => {
+              const cur = it.id === state.selectedId;
+              return `<button type="button" class="theme-stop-chip px-2 py-0.5 rounded-md text-[11px] font-semibold transition ${
+                cur ? 'bg-lime-700 text-white shadow-sm' : 'bg-white border border-lime-300 text-lime-900 hover:bg-lime-100'
+              }" data-stop-id="${it.id}">${idx + 1}. ${it.name}</button>`;
+            }).join('') + `<button type="button" id="nextThemeStopBtn" class="ml-auto px-2.5 py-0.5 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">次へ →</button>`;
+          }
+        }
+      } else {
+        themeBanner.classList.add('hidden');
+      }
+
+      const hasDrawerFilter = state.regionFilter !== 'all' || state.gridFilter !== 'ALL' || state.sortBy !== 'relevance';
+      const hasAnyFilter = state.query.trim() || state.category !== 'all' || hasDrawerFilter || state.reversePoint || state.activeThemeId;
+
+      document.getElementById('activeFilterDot').classList.toggle('hidden', !hasDrawerFilter);
+      document.getElementById('resetAllBtn').classList.toggle('hidden', !hasAnyFilter);
+      document.getElementById('drawerResetBtn').classList.toggle('hidden', !hasAnyFilter);
+
+      const filterNotes = [];
+      if (state.regionFilter !== 'all') filterNotes.push(state.regionFilter);
+      if (state.gridFilter !== 'ALL') filterNotes.push(`Grid ${state.gridFilter}`);
+      document.getElementById('activeFilterLabel').textContent = filterNotes.length ? `(${filterNotes.join(' / ')})` : '';
+
+      const revBanner = document.getElementById('reverseBanner');
+      if (state.reversePoint) {
+        revBanner.classList.remove('hidden');
+        document.getElementById('reverseBannerText').textContent = `地図タップ地点の周辺候補（近い順 ${items.length}件・タップで切替）`;
+      } else {
+        revBanner.classList.add('hidden');
+      }
+
+      if (items.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">該当する地名が見つかりませんでした</p>
+            <p class="text-xs text-slate-500 mt-1">別のキーワードや「索引・絞込」の条件を見直してください。</p>
+          </div>
+        `;
+        return;
+      }
+
+      const visibleItems = items.slice(0, state.displayLimit);
+      listEl.innerHTML = visibleItems.map(item => {
+        const meta = categoryMeta(item.category);
+        const active = item.id === state.selectedId;
+        const gKind = classifyItemGeometry(item).kind;
+        const isBroad = gKind === 'area' || gKind === 'line';
+        const dirLabel = item.tokyoDir || '東';
+        return `
+          <button type="button" data-id="${item.id}" class="result-card w-full text-left bg-white rounded-xl border p-4 transition ${
+            active ? 'result-card-active' : 'border-slate-200'
+          }">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-slate-900">${item.name}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${meta.cls}">${meta.label}</span>
+                  <span class="text-[11px] text-slate-500">${item.region}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">${item.summary}</p>
+              </div>
+              <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-lime-700 text-white whitespace-nowrap">${item.grid}</span>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
+              <span>${formatUtc(lonToUtcOffset(item.lonBand))}</span>
+              <span>${isBroad ? (gKind === 'line' ? '地球の基準線' : '広いエリア') : `東京から <strong class="text-slate-700">${dirLabel}</strong>`}</span>
+            </div>
+          </button>
+        `;
+      }).join('') + (items.length > state.displayLimit ? `
+        <button type="button" id="loadMoreBtn" class="w-full py-2.5 rounded-xl bg-white hover:bg-lime-50 border border-slate-300 text-xs font-bold text-lime-800 transition">
+          さらに表示（残り ${items.length - state.displayLimit} 件）
+        </button>` : '');
+
+      const moreBtn = document.getElementById('loadMoreBtn');
+      if (moreBtn) {
+        moreBtn.addEventListener('click', () => {
+          state.displayLimit += 60;
+          renderResults(items);
+        });
+      }
+    }
+
+    function renderViewerMode(items, { shouldFly = true } = {}) {
+      const stageWrap = document.getElementById('viewer3dStage');
+      const globePills = document.getElementById('globeOnlyQuickPills');
+      const deskPills = document.getElementById('deskOnlyQuickPills');
+
+      stageWrap.classList.remove('hidden');
+      if (globePills) globePills.classList.toggle('hidden', state.mainMode !== 'globe');
+      if (deskPills) deskPills.classList.toggle('hidden', state.mainMode !== 'desk3d');
+
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        const active = btn.dataset.mode === state.mainMode;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.className = active
+          ? 'view-mode-btn inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+          : 'view-mode-btn inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+
+      const selected = state.selectedId ? (MAP_ITEMS.find(i => i.id === state.selectedId) || items[0] || null) : null;
+      const anchorCountry = selected
+        ? (selected.category === 'country'
+            ? selected
+            : (state.parentCountryId ? MAP_ITEMS.find(i => i.id === state.parentCountryId) : null))
+        : null;
+      const relatedPins = anchorCountry ? findRelatedItemsForCountry(anchorCountry) : [];
+      const showSubPins = Boolean(
+        state.query.trim() ||
+        state.category !== 'all' ||
+        state.regionFilter !== 'all' ||
+        state.gridFilter !== 'ALL' ||
+        state.reversePoint ||
+        state.activeThemeId
+      );
+
+      if (stage3d) {
+        stage3d.setActive(true);
+        stage3d.setStageMode(state.mainMode);
+        stage3d.setJstHours(getBaseJstMinutes() / 60);
+        stage3d.updateSelection({
+          selectedItem: selected,
+          contextAnchorItem: anchorCountry,
+          relatedPins,
+          filteredItems: items,
+          showSubPins,
+          shouldFly
+        });
+      }
+      if (state.isBottomSheetOpen && selected) {
+        renderPinBottomSheet(selected);
+      } else if (!selected) {
+        closePinBottomSheet();
+      }
+      syncDeskControlUI();
+    }
+
+    function scrollToViewerTop() {
+      if (window.innerWidth >= 1024) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        document.getElementById('viewerCardWrap')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function renderDetailPanel() {
+      const panel = document.getElementById('detailPanel');
+      if (!state.selectedId) {
+        const quickIds = ['jp', 'us', 'fr', 'uk', 'eg', 'au', 'br'];
+        panel.innerHTML = `
+          <div class="text-center py-4 sm:py-6 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+              <i data-lucide="globe" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
+              <span>世界全体を表示中</span>
+            </div>
+            <h2 class="text-base sm:text-xl font-bold text-slate-900">上の検索バーから探すか、地球儀をタップしてください</h2>
+            <p class="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
+              国を選ぶと、周辺の都市・山・湖・世界遺産などの関連ピンが点線で結ばれて表示されます。
+            </p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              ${quickIds.map(id => {
+                const it = MAP_ITEMS.find(x => x.id === id);
+                if (!it) return '';
+                const c50 = MAP_ID_TO_C50[id];
+                return `<button type="button" data-overview-pick="${id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-lime-50 border border-slate-200 hover:border-lime-500 text-xs font-bold text-slate-800 shadow-xs transition">
+                  ${c50?.flag ? `<span class="w-4 h-3 rounded-[2px] overflow-hidden border border-slate-200 inline-block [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</span>` : ''}
+                  <span>${it.name}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        panel.querySelectorAll('[data-overview-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const it = MAP_ITEMS.find(x => x.id === btn.dataset.overviewPick);
+            if (!it) return;
+            state.selectedId = it.id;
+            state.parentCountryId = it.category === 'country' ? it.id : null;
+            updateAll({ shouldFly: true });
+            scrollToViewerTop();
+          });
+        });
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      const item = MAP_ITEMS.find(i => i.id === state.selectedId) || MAP_ITEMS[0];
+      if (!item) return;
+
+      const meta = categoryMeta(item.category);
+      const utc = lonToUtcOffset(item.lonBand);
+      const localTime = getLocalTimeForOffset(utc);
+      const jstTime = getLocalTimeForOffset(9);
+      const currentSliderVal = (getBaseJstMinutes() / 60).toFixed(2);
+      const dirLabel = item.tokyoDir || '東';
+      const gKind = classifyItemGeometry(item).kind;
+      const isBroad = gKind === 'area' || gKind === 'line';
+
+      const selGeo = resolveItemLatLon(item);
+      const origGeo = { lat: 35.69, lon: 139.69 };
+      const distKm = Math.round(haversineKm(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
+      const approxHours = distKm > 150 ? Math.max(1, Math.round((distKm / 850) * 10) / 10) : 0;
+      const latTxt = `${selGeo.lat >= 0 ? '北緯' : '南緯'} ${Math.abs(selGeo.lat).toFixed(1)}°`;
+      const lonTxt = `${selGeo.lon >= 0 ? '東経' : '西経'} ${Math.abs(selGeo.lon).toFixed(1)}°`;
+
+      const know = getKnowledgeForItem(item, {
+        distKm,
+        lat: selGeo.lat,
+        lon: selGeo.lon,
+        originName: '東京'
+      });
+      const activeLearnBody = know[state.learnLevel] || know.kids;
+
+      panel.innerHTML = `
+        <div class="pb-3.5 border-b border-slate-100 text-left">
+          <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${item.summary}</p>
+        </div>
+
+        ${renderCountryShapeBlock(item)}
+
+        <!-- 3-Tier Learning Module: 日本から見た世界の学び (小学生 / 中高・地理 / 大人・教養) -->
+        <div id="learnBlock" class="mt-5 rounded-xl bg-slate-50 border border-slate-200/90 p-4 sm:p-5 flex flex-col gap-3 text-left">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+              <i data-lucide="book-open" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
+              <span>日本から見た学び</span>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-200/75 p-0.5 rounded-lg" id="learnLevelTabs">
+              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${state.learnLevel === 'kids' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="kids">小学生</button>
+              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${state.learnLevel === 'student' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="student">中高・地理</button>
+              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${state.learnLevel === 'adult' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="adult">大人・教養</button>
+            </div>
+          </div>
+          <p id="learnBodyText" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${activeLearnBody}</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+          <!-- Timezone Clock & Sun Sync -->
+          <div id="timeBlock" class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold text-amber-900 inline-flex items-center gap-1.5">
+                <i data-lucide="sun" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                <span>時差時計・3D太陽光</span>
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">${formatUtc(utc)}</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <div id="localClockSvgWrap" class="shrink-0">${buildClockSvg(localTime.hh, localTime.mm)}</div>
+              <div class="min-w-0">
+                <div id="localTimeText" class="text-xl font-bold text-slate-900 tracking-tight leading-none">
+                  ${localTime.text}
+                  <span class="text-xs font-semibold text-amber-800 ml-1">${localTime.dayTag}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 mt-1">${formatJstDiff(utc)}</div>
+                <div id="jstTimeSubText" class="text-[10px] text-slate-500 mt-0.5">日本時刻: ${jstTime.text}${state.jstHourOffset !== null ? '（手動調整中）' : ''}</div>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-amber-200/70">
+              <div class="flex items-center justify-between text-[10px] text-amber-900 mb-1">
+                <span>日本時間で昼夜を動かす</span>
+                <button type="button" id="resetTimeBtn" class="underline font-semibold hover:text-amber-700">${state.jstHourOffset !== null ? '現在時刻に戻す' : '現在時刻'}</button>
+              </div>
+              <input id="jstSlider" type="range" min="0" max="23.75" step="0.25" value="${currentSliderVal}" class="w-full accent-amber-600 cursor-pointer h-1.5" />
+            </div>
+          </div>
+
+          <!-- Azimuth Compass & Flight Distance (or Broad Area / Line Context) -->
+          <div id="compassBlock" class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-4 flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold text-emerald-900 inline-flex items-center gap-1.5">
+                <i data-lucide="${gKind === 'line' ? 'minus' : isBroad ? 'globe-2' : 'compass'}" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                <span>${gKind === 'line' ? '地球の基準線（ライン表示）' : isBroad ? '広いエリア・海域（エリア表示）' : '日本（東京）からの方向と距離'}</span>
+              </span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">Grid ${item.grid}</span>
+            </div>
+            ${isBroad ? `
+              <div class="space-y-2 text-xs">
+                <div class="text-sm font-bold text-emerald-950">${item.region}</div>
+                <p class="text-[11px] text-slate-600 leading-relaxed">${gKind === 'line'
+                  ? '地球儀や平面地図の上を走る「基準線」としてハイライト表示しています。緯度・経度の目安として確認できます。'
+                  : '広い海や山脈などのため、1点のピンではなく「エリア（範囲）」として地図上にハイライト表示しています。'}</p>
+                <div class="text-[11px] font-semibold text-emerald-900">中心付近の目安: ${latTxt} / ${lonTxt}</div>
+              </div>
+            ` : `
+              <div class="flex items-center gap-3">
+                ${buildCompassSvg(dirLabel, '日本（東京）')}
+                <div class="space-y-1 text-xs">
+                  <div class="text-[11px] text-slate-500">日本（東京）からの最短方角</div>
+                  <div class="text-xl font-bold text-emerald-950 leading-none">${dirLabel}</div>
+                  <div class="text-[11px] text-slate-600 pt-1">
+                    ${dirLabel === '中心' ? '日本基準点' : `最短約 <strong class="text-emerald-900">${distKm.toLocaleString()} km</strong>（飛行機 約${approxHours}時間）`}
+                  </div>
+                  <div class="text-[10px] text-slate-500">${latTxt} ・ ${lonTxt}</div>
+                </div>
+              </div>
+            `}
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+          <span class="text-[11px] text-slate-400 mr-1">関連タグ:</span>
+          ${item.tags.map(t => `<button type="button" class="tag-chip chip-btn text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 transition" data-tag="${t}">#${t}</button>`).join('')}
+        </div>
+      `;
+
+      panel.querySelectorAll('.detail-jump-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const el = document.getElementById(btn.dataset.scrollTarget);
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      });
+
+      panel.querySelectorAll('.learn-lvl-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.learnLevel = btn.dataset.level;
+          const bodyEl = document.getElementById('learnBodyText');
+          if (bodyEl) bodyEl.textContent = know[state.learnLevel] || know.kids;
+          panel.querySelectorAll('.learn-lvl-btn').forEach(b => {
+            const act = b.dataset.level === state.learnLevel;
+            b.className = `learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${act ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}`;
+          });
+        });
+      });
+
+      const syncTimeWidgetInPlace = () => {
+        const nextLocal = getLocalTimeForOffset(utc);
+        const nextJst = getLocalTimeForOffset(9);
+        const clockWrap = document.getElementById('localClockSvgWrap');
+        const timeTextEl = document.getElementById('localTimeText');
+        const jstSubEl = document.getElementById('jstTimeSubText');
+        const resetBtnEl = document.getElementById('resetTimeBtn');
+        const sliderEl = document.getElementById('jstSlider');
+        if (clockWrap) clockWrap.innerHTML = buildClockSvg(nextLocal.hh, nextLocal.mm);
+        if (timeTextEl) {
+          timeTextEl.innerHTML = `${nextLocal.text} <span class="text-xs font-semibold text-amber-800 ml-1">${nextLocal.dayTag}</span>`;
+        }
+        if (jstSubEl) {
+          jstSubEl.textContent = `日本時刻: ${nextJst.text}${state.jstHourOffset !== null ? '（手動調整中）' : ''}`;
+        }
+        if (resetBtnEl) {
+          resetBtnEl.textContent = state.jstHourOffset !== null ? '現在時刻に戻す' : '現在時刻';
+        }
+        if (sliderEl && state.jstHourOffset === null) {
+          sliderEl.value = (getBaseJstMinutes() / 60).toFixed(2);
+        }
+      };
+
+      document.getElementById('jstSlider').addEventListener('input', (e) => {
+        state.jstHourOffset = parseFloat(e.target.value);
+        if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60);
+        syncTimeWidgetInPlace();
+      });
+
+      document.getElementById('resetTimeBtn').addEventListener('click', () => {
+        state.jstHourOffset = null;
+        if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60);
+        syncTimeWidgetInPlace();
+      });
+
+      panel.querySelectorAll('.tag-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.reversePoint = null;
+          state.activeThemeId = null;
+          state.isSearchEditing = false;
+          state.query = btn.dataset.tag;
+          updateAll({ shouldFly: true });
+          scrollToViewerTop();
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function resetAllFilters() {
+      state.query = '';
+      state.isSearchEditing = false;
+      state.category = 'all';
+      state.regionFilter = 'all';
+      state.gridFilter = 'ALL';
+      state.sortBy = 'relevance';
+      state.reversePoint = null;
+      state.activeThemeId = null;
+      state.selectedId = 'jp';
+      state.parentCountryId = 'jp';
+      closePinBottomSheet();
+      document.getElementById('searchDropdown').classList.add('hidden');
+      document.getElementById('regionFilter').value = 'all';
+      document.getElementById('sortSelect').value = 'relevance';
+      syncCategoryTabUI();
+      syncSearchBarDisplay();
+    }
+
+    function syncCategoryTabUI() {
+      document.querySelectorAll('.cat-tab').forEach(btn => {
+        const active = btn.dataset.cat === state.category;
+        btn.className = active
+          ? 'cat-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition whitespace-nowrap'
+          : 'cat-tab px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/60 transition whitespace-nowrap';
+      });
+    }
+
+    function updateAll({ shouldFly = true, prevSelected = null } = {}) {
+      const items = getFilteredItems();
+      const hasActiveCriteria = Boolean(
+        state.query.trim() ||
+        state.category !== 'all' ||
+        state.regionFilter !== 'all' ||
+        state.gridFilter !== 'ALL' ||
+        state.reversePoint ||
+        state.activeThemeId
+      );
+      if (state.selectedId && items.length > 0 && !items.some(i => i.id === state.selectedId)) {
+        const refItem = prevSelected || MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.selectedId = pickBestMatchingItem(refItem, items) || items[0].id;
+        const picked = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.parentCountryId = picked?.category === 'country' ? picked.id : null;
+      } else if (!state.selectedId && hasActiveCriteria && items.length > 0) {
+        state.selectedId = items[0].id;
+        state.parentCountryId = items[0].category === 'country' ? items[0].id : null;
+      }
+      renderGridBar();
+      renderLearnThemes();
+      renderResults(items);
+      renderViewerMode(items, { shouldFly });
+      renderDetailPanel();
+      syncSearchBarDisplay();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function init() {
+      document.getElementById('totalBadge').textContent = `収録 ${MAP_ITEMS.length} 件`;
+      renderLegendList();
+
+      const mainCanvas = document.getElementById('main3dCanvas');
+      stage3d = new MainWorldStage3D({
+        canvas: mainCanvas,
+        viewportEl: document.getElementById('stageViewport'),
+        pinLayerEl: document.getElementById('stagePinLayer'),
+        pinOverlay: document.getElementById('globePinOverlay'),
+        hudEl: document.getElementById('stage3dHud'),
+        onPinTap: (tappedItem) => {
+          if (!tappedItem) return;
+          state.selectedId = tappedItem.id;
+          if (tappedItem.category === 'country') {
+            state.parentCountryId = tappedItem.id;
+          } else if (state.parentCountryId) {
+            const pCountry = MAP_ITEMS.find(x => x.id === state.parentCountryId);
+            const rels = pCountry ? findRelatedItemsForCountry(pCountry) : [];
+            if (!rels.some(r => r.id === tappedItem.id)) {
+              state.parentCountryId = null;
+            }
+          } else {
+            state.parentCountryId = null;
+          }
+          state.isBottomSheetOpen = true;
+          updateAll({ shouldFly: false });
+          renderPinBottomSheet(tappedItem);
+          if (window.lucide) lucide.createIcons();
+        },
+        onReversePick: ({ sheet, x, y, lat, lon }) => {
+          state.reversePoint = { sheet, x, y, lat, lon, source: '3d' };
+          state.activeThemeId = null;
+          const nearby = getFilteredItems();
+          if (nearby.length > 0) {
+            state.selectedId = nearby[0].id;
+            state.parentCountryId = nearby[0].category === 'country' ? nearby[0].id : null;
+            state.isBottomSheetOpen = true;
+          }
+          updateAll({ shouldFly: false });
+          if (nearby.length > 0) renderPinBottomSheet(nearby[0]);
+        },
+        onStatus: (msg) => {
+          document.getElementById('glbStatusText').textContent = msg;
+        },
+        onAutoRotateChange: (enabled) => {
+          syncSpinButtonUI(enabled);
+        },
+        onDeskControlModeChange: () => {
+          syncDeskControlUI();
+          if (window.lucide) lucide.createIcons();
+        }
+      });
+      syncSpinButtonUI(stage3d.autoRotate);
+
+      const filterDrawer = document.getElementById('filterDrawer');
+      const filterBtn = document.getElementById('toggleFilterDrawerBtn');
+      const learnDrawer = document.getElementById('learnDrawer');
+      const learnBtn = document.getElementById('toggleLearnDrawerBtn');
+      const flagQuizBtn = document.getElementById('openFlagQuizBtn');
+      const backToMapBtn = document.getElementById('backToMapBtn');
+      const mapSections = document.querySelectorAll('body > header, body > main, body > footer');
+      let activeLearnTab = 'themes';
+      let learnOpener = null;
+
+      function openLearnView(opener) {
+        learnOpener = opener;
+        filterDrawer.classList.add('hidden');
+        filterBtn.setAttribute('aria-expanded', 'false');
+        learnDrawer.classList.remove('hidden');
+        learnBtn.setAttribute('aria-expanded', 'true');
+        mapSections.forEach(section => { section.inert = true; });
+        backToMapBtn.focus();
+        document.body.classList.add('overflow-hidden');
+        if (stage3d) stage3d.setActive(false);
+        if (activeLearnTab === 'records' && window.__startRecords) window.__startRecords();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeLearnView() {
+        if (learnDrawer.classList.contains('hidden')) return;
+        learnDrawer.classList.add('hidden');
+        learnBtn.setAttribute('aria-expanded', 'false');
+        mapSections.forEach(section => { section.inert = false; });
+        learnOpener?.focus({ preventScroll: true });
+        learnOpener = null;
+        document.body.classList.remove('overflow-hidden');
+        if (window.__stopRecords) window.__stopRecords();
+        if (stage3d) stage3d.setActive(true);
+      }
+
+      const supportDrawer = document.getElementById('supportDrawer');
+      const openSupportBtn = document.getElementById('openSupportViewBtn');
+      const headerSupportBtn = document.getElementById('jumpAboutSupportBtn');
+
+      let supportOpener = null;
+
+      function openSupportView(event) {
+        supportOpener = event.currentTarget;
+        filterDrawer.classList.add('hidden');
+        filterBtn.setAttribute('aria-expanded', 'false');
+        if (!learnDrawer.classList.contains('hidden')) closeLearnView();
+        supportDrawer.classList.remove('hidden');
+        mapSections.forEach(section => { section.inert = true; });
+        document.getElementById('backFromSupportBtn').focus();
+        if (openSupportBtn) openSupportBtn.setAttribute('aria-expanded', 'true');
+        if (headerSupportBtn) headerSupportBtn.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('overflow-hidden');
+        if (stage3d) stage3d.setActive(false);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeSupportView() {
+        supportDrawer.classList.add('hidden');
+        mapSections.forEach(section => { section.inert = false; });
+        supportOpener?.focus({ preventScroll: true });
+        supportOpener = null;
+        if (openSupportBtn) openSupportBtn.setAttribute('aria-expanded', 'false');
+        if (headerSupportBtn) headerSupportBtn.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('overflow-hidden');
+        if (stage3d) stage3d.setActive(true);
+      }
+
+      window.__closeLearnView = closeLearnView;
+      window.__closeSupportView = closeSupportView;
+
+      [openSupportBtn, headerSupportBtn, document.getElementById('footerSupportBtn')].forEach(el => {
+        if (el) el.addEventListener('click', openSupportView);
+      });
+      [document.getElementById('backFromSupportBtn'), document.getElementById('closeSupportDrawerBtn'), document.getElementById('backToTopFromAboutBtn')].forEach(el => {
+        if (el) el.addEventListener('click', closeSupportView);
+      });
+
+      const jumpToCountry = (mapId) => {
+        closeLearnView();
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.query = '';
+        state.isSearchEditing = false;
+        state.category = 'all';
+        state.regionFilter = 'all';
+        state.gridFilter = 'ALL';
+        document.getElementById('searchDropdown').classList.add('hidden');
+        syncCategoryTabUI();
+        state.selectedId = mapId;
+        const picked = MAP_ITEMS.find(i => i.id === mapId);
+        state.parentCountryId = picked?.category === 'country' ? picked.id : null;
+        state.mainMode = 'globe';
+        updateAll({ shouldFly: true });
+        document.getElementById('viewerCardWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+
+      quiz50Ctrl = createQuiz50Controller({
+        mountEl: document.getElementById('quiz50Container'),
+        mapItems: MAP_ITEMS,
+        onJumpToCountry: jumpToCountry
+      });
+
+      renderLearnThemes();
+      quiz50Ctrl.refresh();
+      renderQuizPanel();
+      updateAll({ shouldFly: false });
+
+      loadCountryShapes()
+        .then(() => {
+          renderDetailPanel();
+          if (quiz50Ctrl) quiz50Ctrl.rerenderShape();
+          if (window.__renderShapesPage && !document.getElementById('learnShapesPanel').classList.contains('hidden')) window.__renderShapesPage();
+        })
+        .catch((err) => console.warn('country shapes load failed:', err));
+
+      // Header Logo & Mobile Initial Reset
+      const handleFullResetHome = () => {
+        closeLearnView();
+        resetAllFilters();
+        state.mainMode = 'globe';
+        updateAll({ shouldFly: true });
+        if (stage3d) stage3d.setAutoRotate(false);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      document.getElementById('resetHomeLogoBtn')?.addEventListener('click', handleFullResetHome);
+      document.getElementById('resetHomeMobileBtn')?.addEventListener('click', handleFullResetHome);
+
+      // Mutually Clean Drawer / Full-Screen Learn View Toggles
+      filterBtn.addEventListener('click', () => {
+        const willOpen = filterDrawer.classList.contains('hidden');
+        filterDrawer.classList.toggle('hidden', !willOpen);
+        filterBtn.setAttribute('aria-expanded', String(willOpen));
+        if (willOpen) closeLearnView();
+      });
+
+      learnBtn.addEventListener('click', () => {
+        if (learnDrawer.classList.contains('hidden')) openLearnView(learnBtn);
+        else closeLearnView();
+      });
+
+      flagQuizBtn.addEventListener('click', () => {
+        switchLearnTab('quiz');
+        switchQuizSuite('geo50');
+        openLearnView(flagQuizBtn);
+        document.querySelector('[data-ltab="quiz"]').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      });
+
+      document.getElementById('closeLearnDrawerBtn').addEventListener('click', closeLearnView);
+      backToMapBtn.addEventListener('click', closeLearnView);
+
+      // Learn Sub-Tabs (Themes / Shapes / Records / Quiz)
+      const shapesState = { shown: 0, order: null, query: '' };
+      const PAGE = 36;
+      function ensureShapesOrder() {
+        if (shapesState.order) return;
+        const rows = [];
+        MAP_ITEMS.filter(i => i.category === 'country').forEach(it => {
+          const f = findFeatureForItem(it);
+          if (f) rows.push({ it, f, area: featureStats(f).totalKm2 });
+        });
+        rows.sort((a, b) => b.area - a.area);
+        shapesState.order = rows;
+      }
+      function renderShapesPage(reset = false) {
+        const grid = document.getElementById('shapesGrid');
+        const more = document.getElementById('shapesMoreBtn');
+        if (!shapesReady()) {
+          grid.innerHTML = '<p class="text-xs text-slate-500 col-span-full">国の形データを読み込み中です...</p>';
+          more.classList.add('hidden');
+          return;
+        }
+        ensureShapesOrder();
+        if (reset) shapesState.shown = 0;
+        const q = normalizeText(shapesState.query);
+        const list = q
+          ? shapesState.order.filter(({ it }) => normalizeText(`${it.name} ${it.yomi} ${it.region}`).includes(q))
+          : shapesState.order;
+        const next = list.slice(shapesState.shown, shapesState.shown + PAGE);
+        const html = next.map(({ it, f, area }) => {
+          const c50 = MAP_ID_TO_C50[it.id];
+          const mark = resolveCountryMark(it, f);
+          return `
+          <button type="button" class="shape-card text-left rounded-2xl bg-white border border-slate-200 hover:border-lime-500 hover:shadow-md p-3.5 flex flex-col gap-2 transition" data-id="${it.id}">
+            <div class="relative aspect-square w-full flex items-center justify-center bg-slate-50 rounded-xl">
+              ${shapeSvg(f, { size: 128, mark, boxes: c50?.boxes })}
+              ${c50?.flag ? `<div class="absolute top-2 left-2 w-8 h-[21px] rounded overflow-hidden border border-slate-200 shadow-sm [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</div>` : ''}
+            </div>
+            <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${it.name}</div>
+            <div class="flex items-center justify-between gap-1 text-[11px] text-slate-500">
+              <span>${formatArea(area)}</span>
+              ${c50?.capital ? `<span class="text-rose-700 font-semibold truncate">● ${c50.capital}</span>` : ''}
+            </div>
+          </button>`;
+        }).join('');
+        if (shapesState.shown === 0) grid.innerHTML = html || '<p class="text-xs text-slate-500 col-span-full py-6 text-center">該当する国が見つかりませんでした。</p>';
+        else grid.insertAdjacentHTML('beforeend', html);
+        shapesState.shown += next.length;
+        more.classList.toggle('hidden', shapesState.shown >= list.length);
+      }
+      document.getElementById('shapesMoreBtn').addEventListener('click', () => renderShapesPage(false));
+      document.getElementById('shapesSearchInput').addEventListener('input', (e) => {
+        shapesState.query = e.target.value;
+        renderShapesPage(true);
+      });
+      document.getElementById('shapesGrid').addEventListener('click', (e) => {
+        const card = e.target.closest('.shape-card');
+        if (!card) return;
+        closeLearnView();
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.selectedId = card.dataset.id;
+        state.mainMode = 'globe';
+        updateAll({ shouldFly: true });
+        document.getElementById('viewerCardWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // World & Japan records compare
+      const rec = { scope: 'world', stage: null, cat: RECORD_CATS[0], selId: null };
+      function activeRecordCats() {
+        return rec.scope === 'japan' ? JAPAN_RECORD_CATS : RECORD_CATS;
+      }
+      function activeRecordsMap() {
+        return rec.scope === 'japan' ? JAPAN_RECORDS : RECORDS;
+      }
+      function syncRecordsControlUI() {
+        const rotBtn = document.getElementById('toggleRecordsRotateBtn');
+        const iconEl = document.getElementById('recordsControlIcon');
+        const lblEl = document.getElementById('recordsControlLabel');
+        const hintEl = document.getElementById('recordsHintText');
+        const isRot = Boolean(rec.stage && rec.stage.rotateMode);
+        if (rotBtn && lblEl) {
+          rotBtn.setAttribute('aria-pressed', String(isRot));
+          rotBtn.className = isRot
+            ? 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 border border-amber-300 text-[11px] font-bold backdrop-blur-md transition'
+            : 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white border border-white/15 text-[11px] font-semibold backdrop-blur-md transition';
+          lblEl.textContent = isRot ? '回転中' : '移動中';
+          if (iconEl) iconEl.setAttribute('data-lucide', isRot ? 'rotate-3d' : 'move');
+        }
+        if (hintEl) {
+          hintEl.textContent = isRot
+            ? 'ドラッグで角度回転 ・ ピンチで拡大 ・ 「回転中」を押すと横・上下スライドに戻ります'
+            : 'スライドで横・上下に移動 ・ ピンチ/ホイールで拡大 ・ タップで比較対象を選択';
+        }
+        document.querySelectorAll('.rec-scope-btn').forEach(b => {
+          const act = b.dataset.scope === rec.scope;
+          b.className = act
+            ? 'rec-scope-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition inline-flex items-center gap-1.5'
+            : 'rec-scope-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition inline-flex items-center gap-1.5';
+        });
+        const refLegend = document.getElementById('recordsLegendRef');
+        if (refLegend) {
+          refLegend.textContent = rec.scope === 'japan' ? '橙色＝日本一の基準' : '橙色＝日本の比較基準';
+        }
+      }
+      function recordReadout() {
+        const items = activeRecordsMap()[rec.cat.id];
+        const ref = items.find(i => i.id === rec.cat.ref);
+        const cur = items.find(i => i.id === rec.selId) || items[0];
+        const el = document.getElementById('recordsReadout');
+        const rr = cur.v / ref.v;
+        const unitWord = rec.cat.unit === 'km²' ? '広さ' : (rec.cat.unit === 'km' ? '長さ' : '高さ');
+        const fmtRatio = (x) => (x >= 10 ? Math.round(x) : x.toFixed(1));
+        let cmp;
+        if (cur.id === ref.id) cmp = `${cur.name}を比べるときの基準にしています`;
+        else if (rr >= 1) cmp = `${ref.name}の約${fmtRatio(rr)}倍の${unitWord}`;
+        else cmp = `${ref.name}の約${fmtRatio(1 / rr)}分の1の${unitWord}`;
+        el.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="text-lg font-bold text-slate-900">${cur.name}</span>
+              <span class="text-xl font-bold text-rose-600">${formatRecordValue(rec.cat, cur.v)}</span>
+            </div>
+            ${typeof cur.lat === 'number' && typeof cur.lon === 'number' ? `
+              <button type="button" id="jumpRecordGlobeBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition">
+                <i data-lucide="globe-2" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                <span>3D地球儀でこの場所を見る</span>
+              </button>
+            ` : ''}
+          </div>
+          <div class="text-[13px] font-semibold text-slate-700">${cmp}</div>
+          <p class="text-xs text-slate-600 leading-relaxed">${cur.place}。${cur.note}</p>`;
+        const jumpRecBtn = document.getElementById('jumpRecordGlobeBtn');
+        if (jumpRecBtn) {
+          jumpRecBtn.addEventListener('click', () => {
+            closeLearnView();
+            state.mainMode = 'globe';
+            renderViewerMode(getFilteredItems(), { shouldFly: false });
+            if (stage3d) stage3d.flyToLatLon(cur.lat, cur.lon);
+            scrollToViewerTop();
+          });
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+      function recordBars() {
+        const items = activeRecordsMap()[rec.cat.id].slice().sort((a, b) => b.v - a.v);
+        const max = items[0].v;
+        document.getElementById('recordsBars').innerHTML = items.map((it, idx) => `
+          <button type="button" class="rec-bar text-left grid grid-cols-[120px_1fr_88px] sm:grid-cols-[176px_1fr_108px] items-center gap-3 rounded-lg px-2.5 py-1.5 transition ${it.id === rec.selId ? 'bg-rose-50 ring-1 ring-rose-200' : 'hover:bg-slate-50'}" data-rid="${it.id}">
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-800 truncate">${idx + 1}. ${it.name}</span>
+            <span class="h-2.5 rounded-full bg-slate-100 overflow-hidden"><span class="block h-full rounded-full ${it.id === rec.selId ? 'bg-rose-500' : (it.id === rec.cat.ref ? 'bg-amber-500' : 'bg-lime-600')}" style="width:${Math.max(1.5, (it.v / max) * 100).toFixed(1)}%"></span></span>
+            <span class="text-[11px] text-slate-600 tabular-nums text-right">${formatRecordValue(rec.cat, it.v)}</span>
+          </button>`).join('');
+      }
+      function renderRecordTabs() {
+        document.getElementById('recordsCatTabs').innerHTML = activeRecordCats().map(c => `
+          <button type="button" class="rec-cat px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${c.id === rec.cat.id ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'}" data-cat="${c.id}">${c.label}</button>`).join('');
+      }
+      function refreshRecords(rebuild3d = true, { focusSelected = false } = {}) {
+        renderRecordTabs();
+        recordReadout();
+        recordBars();
+        syncRecordsControlUI();
+        if (rebuild3d && rec.stage) rec.stage.setData(rec.cat, activeRecordsMap()[rec.cat.id], rec.selId, { focusSelected });
+        if (window.lucide) lucide.createIcons();
+      }
+      function openRecords() {
+        if (!rec.stage) {
+          try {
+            rec.stage = new RecordsStage(document.getElementById('recordsCanvas'), {
+              onPick: (id) => { rec.selId = id; refreshRecords(true, { focusSelected: true }); },
+              onControlModeChange: () => { syncRecordsControlUI(); if (window.lucide) lucide.createIcons(); }
+            });
+          } catch (err) {
+            console.warn('records 3D unavailable:', err);
+          }
+        }
+        if (!rec.selId) rec.selId = rec.cat.ref;
+        refreshRecords(true, { focusSelected: false });
+        if (rec.stage) rec.stage.start();
+      }
+      document.getElementById('recordsScopeTabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.rec-scope-btn');
+        if (!b || b.dataset.scope === rec.scope) return;
+        rec.scope = b.dataset.scope;
+        rec.cat = activeRecordCats()[0];
+        rec.selId = rec.cat.ref;
+        refreshRecords(true, { focusSelected: false });
+      });
+      document.getElementById('recordsCatTabs').addEventListener('click', (e) => {
+        const b = e.target.closest('.rec-cat');
+        if (!b) return;
+        rec.cat = activeRecordCats().find(c => c.id === b.dataset.cat);
+        rec.selId = rec.cat.ref;
+        refreshRecords(true, { focusSelected: false });
+      });
+      document.getElementById('recordsBars').addEventListener('click', (e) => {
+        const b = e.target.closest('.rec-bar');
+        if (!b) return;
+        rec.selId = b.dataset.rid;
+        refreshRecords(true, { focusSelected: true });
+        document.getElementById('recordsStageBox')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+      document.getElementById('toggleRecordsRotateBtn').addEventListener('click', () => {
+        if (rec.stage) rec.stage.setRotateMode(!rec.stage.rotateMode);
+      });
+      document.getElementById('focusRecordBtn').addEventListener('click', () => {
+        if (rec.stage && rec.selId) rec.stage.focusItem(rec.selId);
+      });
+      document.getElementById('resetRecordsCamBtn').addEventListener('click', () => {
+        if (rec.stage) rec.stage.resetOverview();
+      });
+      window.__renderShapesPage = () => renderShapesPage(false);
+      window.__startRecords = openRecords;
+      window.__stopRecords = () => { if (rec.stage) rec.stage.stop(); };
+
+      let prefsMounted = false;
+      async function ensurePrefsPanel() {
+        if (prefsMounted) return;
+        prefsMounted = true;
+        try {
+          const { mountPref47Panel } = await import('./js/pref_47.js');
+          await mountPref47Panel({
+            mountEl: document.getElementById('learnPrefsPanel'),
+            onJumpToCoord: (pref) => {
+              closeLearnView();
+              state.mainMode = 'globe';
+              const capBase = pref.capital.replace(/[市区]|（.*?）/g, '');
+              const hit = MAP_ITEMS.find(i => {
+                if (i.category !== 'city') return false;
+                if (i.name !== capBase && !i.name.includes(capBase)) return false;
+                const ll = resolveItemLatLon(i);
+                return haversineKm(ll.lat, ll.lon, pref.capitalCoord[1], pref.capitalCoord[0]) < 40;
+              });
+              if (hit) {
+                state.selectedId = hit.id;
+                updateAll({ shouldFly: true });
+              } else {
+                renderViewerMode(getFilteredItems(), { shouldFly: false });
+                if (stage3d) stage3d.flyToLatLon(pref.capitalCoord[1], pref.capitalCoord[0]);
+              }
+              scrollToViewerTop();
+            }
+          });
+        } catch (err) {
+          prefsMounted = false;
+          console.error('pref_47 load failed:', err);
+          document.getElementById('learnPrefsPanel').innerHTML = '<div class="rounded-2xl bg-rose-50 border border-rose-200 p-6 text-xs text-rose-800">都道府県データの読み込みに失敗しました。再読み込みしてください。</div>';
+        }
+      }
+
+      function switchLearnTab(tab) {
+        if (tab !== activeLearnTab) document.getElementById('learnDrawerContent').scrollTop = 0;
+        activeLearnTab = tab;
+        document.getElementById('learnThemesPanel').classList.toggle('hidden', tab !== 'themes');
+        document.getElementById('learnShapesPanel').classList.toggle('hidden', tab !== 'shapes');
+        document.getElementById('learnPrefsPanel').classList.toggle('hidden', tab !== 'prefs');
+        document.getElementById('learnRecordsPanel').classList.toggle('hidden', tab !== 'records');
+        document.getElementById('learnQuizPanel').classList.toggle('hidden', tab !== 'quiz');
+        document.querySelectorAll('.learn-subtab').forEach(b => {
+          const active = b.dataset.ltab === tab;
+          b.setAttribute('aria-pressed', String(active));
+          b.className = active
+            ? 'learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition whitespace-nowrap'
+            : 'learn-subtab inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 transition whitespace-nowrap';
+        });
+        if (tab === 'shapes' && shapesState.shown === 0) renderShapesPage(false);
+        if (tab === 'prefs') ensurePrefsPanel();
+        if (tab === 'records') openRecords(); else if (rec.stage) rec.stage.stop();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('learnDrawerTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.learn-subtab');
+        if (btn) switchLearnTab(btn.dataset.ltab);
+      });
+
+      // Discovery Theme Cards Click (close learn view so active multi-stop tour + 3D globe are immediately clear)
+      document.getElementById('learnThemesPanel').addEventListener('click', (e) => {
+        const card = e.target.closest('.theme-card');
+        if (!card) return;
+        const themeId = card.dataset.theme;
+        const theme = DISCOVERY_THEMES.find(t => t.id === themeId);
+        if (!theme) return;
+        state.reversePoint = null;
+        state.query = '';
+        state.activeThemeId = theme.id;
+        state.selectedId = theme.filterIds?.[0] || theme.spotlightId;
+        state.mainMode = 'globe';
+        closeLearnView();
+        updateAll({ shouldFly: true });
+        document.getElementById('viewerCardWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      document.getElementById('activeThemeStops').addEventListener('click', (e) => {
+        const chip = e.target.closest('.theme-stop-chip');
+        if (chip) {
+          state.selectedId = chip.dataset.stopId;
+          state.mainMode = 'globe';
+          updateAll({ shouldFly: true });
+          return;
+        }
+        if (e.target.closest('#nextThemeStopBtn')) {
+          const items = getFilteredItems();
+          if (!items.length) return;
+          const curIdx = items.findIndex(i => i.id === state.selectedId);
+          const nextItem = items[(curIdx + 1) % items.length];
+          state.selectedId = nextItem.id;
+          state.mainMode = 'globe';
+          updateAll({ shouldFly: true });
+        }
+      });
+
+      document.getElementById('clearThemeBtn').addEventListener('click', () => {
+        state.activeThemeId = null;
+        updateAll({ shouldFly: false });
+      });
+
+      // Quiz Suite Subtabs (50-Nation vs World 3D)
+      function switchQuizSuite(suite) {
+        document.querySelectorAll('.quiz-suite-btn').forEach(b => {
+          const act = b.dataset.qsuite === suite;
+          b.setAttribute('aria-pressed', String(act));
+          b.className = act
+            ? 'quiz-suite-btn px-3 py-1 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+            : 'quiz-suite-btn px-3 py-1 rounded-md text-xs font-semibold text-slate-600 transition';
+        });
+        document.getElementById('quiz50Container').classList.toggle('hidden', suite !== 'geo50');
+        document.getElementById('quizWorldContainer').classList.toggle('hidden', suite !== 'world3d');
+      }
+
+      document.getElementById('quizSuiteTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.quiz-suite-btn');
+        if (btn) switchQuizSuite(btn.dataset.qsuite);
+      });
+
+      // World Quiz Filter, Answer, Jump & Next
+      document.getElementById('learnQuizPanel').addEventListener('click', (e) => {
+        const jumpBtn = e.target.closest('.world-quiz-jump');
+        if (jumpBtn) {
+          jumpToCountry(jumpBtn.dataset.jumpId);
+          return;
+        }
+
+        const lvlBtn = e.target.closest('.quiz-filter-btn');
+        if (lvlBtn) {
+          state.quizLevelFilter = lvlBtn.dataset.qlevel;
+          state.quizIndex = 0;
+          state.quizAnsweredIdx = null;
+          document.querySelectorAll('.quiz-filter-btn').forEach(b => {
+            const act = b.dataset.qlevel === state.quizLevelFilter;
+            b.className = act
+              ? 'quiz-filter-btn px-2 py-1 rounded text-[11px] font-semibold bg-slate-900 text-white'
+              : 'quiz-filter-btn px-2 py-1 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-200';
+          });
+          renderQuizPanel();
+          return;
+        }
+
+        const choiceBtn = e.target.closest('.quiz-choice-btn');
+        if (choiceBtn) {
+          const quizzes = getFilteredQuizzes();
+          const q = quizzes[state.quizIndex % quizzes.length];
+          const chosen = parseInt(choiceBtn.dataset.qchoice, 10);
+          if (state.quizAnsweredIdx === null && chosen === q.answerIdx) {
+            state.quizScore += 1;
+          }
+          state.quizAnsweredIdx = chosen;
+          renderQuizPanel();
+          const targetId = q.choices[q.answerIdx].targetId;
+          if (targetId) {
+            state.selectedId = targetId;
+            state.mainMode = 'globe';
+            updateAll({ shouldFly: true });
+          }
+        }
+      });
+
+      document.getElementById('nextQuizBtn').addEventListener('click', () => {
+        state.quizIndex += 1;
+        state.quizAnsweredIdx = null;
+        renderQuizPanel();
+      });
+
+      // Unified Current-Location + Instant Search Bar
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+      const searchDropdown = document.getElementById('searchDropdown');
+      let searchHasTyped = false;
+
+      function openSearchEditor() {
+        if (state.isSearchEditing) return;
+        state.isSearchEditing = true;
+        searchHasTyped = Boolean(state.query);
+        const sel = state.selectedId ? MAP_ITEMS.find(i => i.id === state.selectedId) : null;
+        searchInput.value = state.query || (sel ? sel.name : '');
+        searchInput.placeholder = '国名・都市・海を入力して検索…';
+        syncSearchBarDisplay();
+        renderSearchDropdown(state.query || '');
+        setTimeout(() => {
+          try {
+            if (document.activeElement === searchInput && searchInput.value) {
+              searchInput.select();
+            }
+          } catch (_) {}
+        }, 0);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeSearchEditor() {
+        state.isSearchEditing = false;
+        searchHasTyped = false;
+        searchInput.placeholder = '国名・都市・海を入力して検索…';
+        searchDropdown.classList.add('hidden');
+        syncSearchBarDisplay();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      searchInput.addEventListener('focus', () => {
+        openSearchEditor();
+      });
+
+      searchInput.addEventListener('click', () => {
+        if (!state.isSearchEditing) {
+          openSearchEditor();
+        } else if (!searchHasTyped && searchInput.value) {
+          try { searchInput.select(); } catch (_) {}
+        }
+      });
+
+      searchInput.addEventListener('input', (e) => {
+        if (!state.isSearchEditing) state.isSearchEditing = true;
+        searchHasTyped = true;
+        clearBtn.classList.toggle('hidden', !e.target.value && !state.selectedId);
+        renderSearchDropdown(e.target.value);
+      });
+
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const firstPick = searchDropdown.querySelector('[data-pick-id]');
+          if (firstPick) {
+            const pickId = firstPick.dataset.pickId;
+            const picked = MAP_ITEMS.find(i => i.id === pickId);
+            state.reversePoint = null;
+            state.activeThemeId = null;
+            state.query = '';
+            state.category = 'all';
+            syncCategoryTabUI();
+            state.selectedId = pickId;
+            state.parentCountryId = picked?.category === 'country' ? picked.id : null;
+            closeSearchEditor();
+            searchInput.blur();
+            updateAll({ shouldFly: true });
+          } else {
+            state.reversePoint = null;
+            state.activeThemeId = null;
+            state.query = searchInput.value.trim();
+            closeSearchEditor();
+            searchInput.blur();
+            updateAll({ shouldFly: true });
+          }
+        } else if (e.key === 'Escape') {
+          closeSearchEditor();
+          searchInput.blur();
+        }
+      });
+
+      searchInput.addEventListener('blur', () => {
+        setTimeout(() => {
+          if (document.activeElement !== searchInput && !searchDropdown.matches(':hover')) {
+            closeSearchEditor();
+          }
+        }, 160);
+      });
+
+      searchDropdown.addEventListener('mousedown', (e) => {
+        // Prevent input blur before click finishes
+        e.preventDefault();
+      });
+
+      searchDropdown.addEventListener('click', (e) => {
+        const pickBtn = e.target.closest('[data-pick-id]');
+        if (pickBtn) {
+          const picked = MAP_ITEMS.find(i => i.id === pickBtn.dataset.pickId);
+          state.reversePoint = null;
+          state.activeThemeId = null;
+          state.query = '';
+          state.category = 'all';
+          state.regionFilter = 'all';
+          state.gridFilter = 'ALL';
+          document.getElementById('regionFilter').value = 'all';
+          syncCategoryTabUI();
+          state.selectedId = pickBtn.dataset.pickId;
+          state.parentCountryId = picked?.category === 'country' ? picked.id : null;
+          closePinBottomSheet();
+          closeSearchEditor();
+          searchInput.blur();
+          updateAll({ shouldFly: true });
+          scrollToViewerTop();
+          return;
+        }
+        const filterBtn = e.target.closest('[data-filter-query]');
+        if (filterBtn) {
+          state.reversePoint = null;
+          state.activeThemeId = null;
+          state.query = filterBtn.dataset.filterQuery;
+          closeSearchEditor();
+          searchInput.blur();
+          updateAll({ shouldFly: true });
+          scrollToViewerTop();
+        }
+      });
+
+      clearBtn.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+      });
+      clearBtn.addEventListener('click', () => {
+        // One tap on × clears active selection/query and returns cleanly to World Overview
+        state.selectedId = null;
+        state.parentCountryId = null;
+        state.query = '';
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.isSearchEditing = false;
+        searchHasTyped = false;
+        searchInput.value = '';
+        searchDropdown.classList.add('hidden');
+        closePinBottomSheet();
+        searchInput.blur();
+        updateAll({ shouldFly: true });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && document.activeElement !== searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+        }
+        if (e.key === 'Escape') {
+          document.getElementById('settings3dPopover').classList.add('hidden');
+          document.getElementById('stageLegendPopover').classList.add('hidden');
+          if (document.getElementById('viewer3dStage').classList.contains('stage-3d-fullscreen')) {
+            setFullscreenState(false);
+          }
+          closeSearchEditor();
+          if (!document.getElementById('learnDrawer').classList.contains('hidden') && window.__closeLearnView) {
+            window.__closeLearnView();
+          }
+          if (!document.getElementById('supportDrawer').classList.contains('hidden') && window.__closeSupportView) {
+            window.__closeSupportView();
+          }
+          if (stage3d) stage3d.resize();
+        }
+      });
+
+      document.querySelectorAll('.quick-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.reversePoint = null;
+          state.activeThemeId = null;
+          state.gridFilter = 'ALL';
+          state.category = 'all';
+          syncCategoryTabUI();
+          state.query = btn.dataset.q;
+          closeSearchEditor();
+          updateAll({ shouldFly: true });
+          scrollToViewerTop();
+        });
+      });
+
+      document.getElementById('gridAllBtn').addEventListener('click', () => {
+        const prevSelected = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.gridFilter = 'ALL';
+        updateAll({ shouldFly: true, prevSelected });
+      });
+
+      document.getElementById('gridButtons').addEventListener('click', (e) => {
+        const btn = e.target.closest('.grid-btn');
+        if (!btn) return;
+        const prevSelected = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        const code = btn.dataset.grid;
+        state.gridFilter = state.gridFilter === code ? 'ALL' : code;
+        updateAll({ shouldFly: true, prevSelected });
+      });
+
+      document.getElementById('categoryTabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.cat-tab');
+        if (!btn) return;
+        const prevSelected = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.query = '';
+        state.category = btn.dataset.cat;
+        syncCategoryTabUI();
+        updateAll({ shouldFly: true, prevSelected });
+      });
+
+      document.getElementById('regionFilter').addEventListener('change', (e) => {
+        const prevSelected = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.regionFilter = e.target.value;
+        updateAll({ shouldFly: true, prevSelected });
+      });
+      document.getElementById('sortSelect').addEventListener('change', (e) => {
+        state.sortBy = e.target.value;
+        updateAll({ shouldFly: false });
+      });
+
+      [document.getElementById('resetAllBtn'), document.getElementById('drawerResetBtn')].forEach(btn => {
+        btn.addEventListener('click', () => {
+          resetAllFilters();
+          updateAll({ shouldFly: true });
+        });
+      });
+
+      document.getElementById('clearReverseBtn').addEventListener('click', () => {
+        state.reversePoint = null;
+        updateAll({ shouldFly: false });
+      });
+
+      document.getElementById('resultsList').addEventListener('click', (e) => {
+        const card = e.target.closest('.result-card');
+        if (!card) return;
+        const picked = MAP_ITEMS.find(i => i.id === card.dataset.id);
+        state.selectedId = card.dataset.id;
+        state.parentCountryId = picked?.category === 'country' ? picked.id : null;
+        closePinBottomSheet();
+        updateAll({ shouldFly: true });
+        scrollToViewerTop();
+      });
+
+      document.getElementById('footerTopLink')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('viewModeBtns').addEventListener('click', (e) => {
+        const btn = e.target.closest('.view-mode-btn');
+        if (!btn) return;
+        state.mainMode = btn.dataset.mode;
+        updateAll({ shouldFly: true });
+      });
+
+      // Cycle 4K Vector <-> 4K Satellite Relief (lazy-loads satellite assets on first switch)
+      const texBtn = document.getElementById('toggleTexStyleBtn');
+      const texLbl = document.getElementById('texStyleLabel');
+      const texSegVector = document.getElementById('texSegVector');
+      const texSegSat = document.getElementById('texSegSat');
+      function syncTexSegUI(styleKey, loading = false) {
+        if (texSegVector && texSegSat) {
+          const isSat = styleKey === 'satellite4k';
+          texSegVector.className = !isSat
+            ? 'px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold transition'
+            : 'px-2.5 py-1 rounded-full text-slate-300 font-semibold transition';
+          texSegSat.className = isSat
+            ? 'px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold transition'
+            : 'px-2.5 py-1 rounded-full text-slate-300 font-semibold transition';
+          texSegSat.textContent = loading ? '読込中…' : '衛星';
+        }
+        if (texLbl) texLbl.textContent = loading ? '読込中…' : (styleKey === 'satellite4k' ? '衛星' : '地図');
+      }
+      texBtn.addEventListener('click', async () => {
+        const curIdx = TEX_CYCLE.findIndex(t => t.key === stage3d.texStyle);
+        const nextObj = TEX_CYCLE[(curIdx + 1) % TEX_CYCLE.length];
+        if (nextObj.key === 'satellite4k' && stage3d.textures && !stage3d.textures.satellite4kMap) {
+          syncTexSegUI('satellite4k', true);
+          await stage3d.textures.ensureSatellitePack();
+        }
+        stage3d.setTextureStyle(nextObj.key);
+        syncTexSegUI(nextObj.key, false);
+      });
+
+      document.getElementById('toggleSpinBtn').addEventListener('click', () => {
+        stage3d.setAutoRotate(!stage3d.autoRotate);
+      });
+
+      const toggleDeskRotBtn = document.getElementById('toggleDeskRotateBtn');
+      if (toggleDeskRotBtn) {
+        toggleDeskRotBtn.addEventListener('click', () => {
+          if (stage3d) stage3d.setDeskRotateMode(!stage3d.deskRotateMode);
+        });
+      }
+
+      const topDownDeskBtn = document.getElementById('topDownDeskBtn');
+      if (topDownDeskBtn) {
+        topDownDeskBtn.addEventListener('click', () => {
+          if (stage3d) stage3d.resetDeskTopDown();
+        });
+      }
+
+      const resetDeskBtn = document.getElementById('resetDeskCamBtn');
+      if (resetDeskBtn) {
+        resetDeskBtn.addEventListener('click', () => {
+          if (stage3d) stage3d.resetWorldOverview();
+        });
+      }
+
+      const legendPop = document.getElementById('stageLegendPopover');
+      const legendBtn = document.getElementById('toggleLegendBtn');
+      const pop = document.getElementById('settings3dPopover');
+      const gearBtn = document.getElementById('toggle3dSettingsBtn');
+
+      if (legendBtn && legendPop) {
+        legendBtn.addEventListener('click', () => {
+          const open = legendPop.classList.contains('hidden');
+          legendPop.classList.toggle('hidden', !open);
+          legendBtn.setAttribute('aria-expanded', String(open));
+          if (open && pop) {
+            pop.classList.add('hidden');
+            gearBtn?.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      document.getElementById('closeLegendBtn')?.addEventListener('click', () => {
+        legendPop?.classList.add('hidden');
+        legendBtn?.setAttribute('aria-expanded', 'false');
+      });
+
+      gearBtn.addEventListener('click', () => {
+        const open = pop.classList.contains('hidden');
+        pop.classList.toggle('hidden', !open);
+        gearBtn.setAttribute('aria-expanded', String(open));
+        if (open && legendPop) {
+          legendPop.classList.add('hidden');
+          legendBtn?.setAttribute('aria-expanded', 'false');
+        }
+      });
+      document.getElementById('close3dSettingsBtn').addEventListener('click', () => {
+        pop.classList.add('hidden');
+        gearBtn.setAttribute('aria-expanded', 'false');
+      });
+      const ringsCb = document.getElementById('toggleRingsCheckbox');
+      const linesCb = document.getElementById('toggleOverlayLinesCheckbox');
+      const quickLinesBtn = document.getElementById('toggleGlobeLinesBtn');
+      const quickLinesDot = document.getElementById('globeLinesDot');
+
+      function syncGlobeLinesBtnUI() {
+        const ringsOn = stage3d ? stage3d.showRings : true;
+        const routesOn = stage3d ? stage3d.showOverlayLines : true;
+        const anyOn = ringsOn || routesOn;
+        if (ringsCb) ringsCb.checked = ringsOn;
+        if (linesCb) linesCb.checked = routesOn;
+        if (quickLinesBtn) {
+          quickLinesBtn.setAttribute('aria-pressed', String(anyOn));
+          quickLinesBtn.className = anyOn
+            ? 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-lime-300 bg-lime-50 hover:bg-lime-100 text-[11px] font-semibold text-lime-900 transition whitespace-nowrap'
+            : 'inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-500 transition whitespace-nowrap';
+        }
+        if (quickLinesDot) {
+          quickLinesDot.className = anyOn
+            ? 'w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0'
+            : 'w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0';
+        }
+      }
+
+      quickLinesBtn?.addEventListener('click', () => {
+        if (!stage3d) return;
+        const nextShow = !(stage3d.showRings || stage3d.showOverlayLines);
+        stage3d.setShowRings(nextShow);
+        stage3d.setShowOverlayLines(nextShow);
+        syncGlobeLinesBtnUI();
+      });
+
+      ringsCb?.addEventListener('change', (e) => {
+        stage3d.setShowRings(e.target.checked);
+        syncGlobeLinesBtnUI();
+      });
+
+      linesCb?.addEventListener('change', (e) => {
+        stage3d.setShowOverlayLines(e.target.checked);
+        syncGlobeLinesBtnUI();
+      });
+
+      function setFullscreenState(enabled) {
+        const cardWrap = document.getElementById('viewerCardWrap');
+        const stageEl = document.getElementById('viewer3dStage');
+        const fsBtn = document.getElementById('fullscreen3dBtn');
+        const fsLbl = document.getElementById('fullscreenBtnLabel');
+        const fsIconWrap = document.getElementById('fullscreenBtnIconWrap');
+        cardWrap?.classList.toggle('is-fs-host', enabled);
+        stageEl.classList.toggle('stage-3d-fullscreen', enabled);
+        document.body.classList.toggle('space-fullscreen', enabled);
+        document.body.classList.toggle('overflow-hidden', enabled);
+        if (fsLbl) fsLbl.textContent = enabled ? '全画面解除' : '全画面';
+        if (fsIconWrap) {
+          fsIconWrap.innerHTML = `<i data-lucide="${enabled ? 'minimize-2' : 'maximize-2'}" class="w-3.5 h-3.5" stroke-width="2"></i>`;
+        }
+        if (fsBtn) {
+          fsBtn.className = enabled
+            ? 'pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-rose-600/95 hover:bg-rose-500 text-white border border-white/25 text-[11px] font-bold backdrop-blur-md transition whitespace-nowrap shadow-xl'
+            : 'pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-white border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg';
+        }
+        if (stage3d) stage3d.resize();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('fullscreen3dBtn').addEventListener('click', () => {
+        const stageEl = document.getElementById('viewer3dStage');
+        setFullscreenState(!stageEl.classList.contains('stage-3d-fullscreen'));
+      });
+
+      document.getElementById('closeBottomSheetBtn')?.addEventListener('click', () => {
+        closePinBottomSheet();
+      });
+      document.getElementById('bsOpenDetailBtn')?.addEventListener('click', () => {
+        if (document.getElementById('viewer3dStage').classList.contains('stage-3d-fullscreen')) {
+          setFullscreenState(false);
+        }
+        closePinBottomSheet();
+        document.getElementById('detailCardShell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      document.getElementById('bsBackCountryBtn')?.addEventListener('click', (e) => {
+        const backId = e.currentTarget.dataset.backCountryId;
+        const backCountry = MAP_ITEMS.find(i => i.id === backId);
+        if (!backCountry) return;
+        state.selectedId = backCountry.id;
+        state.parentCountryId = backCountry.id;
+        updateAll({ shouldFly: false });
+        renderPinBottomSheet(backCountry);
+      });
+
+      document.getElementById('glbFileInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file && stage3d) {
+          stage3d.loadCustomGlb(URL.createObjectURL(file), file.name);
+          document.getElementById('toggleGlbBtn').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('toggleGlbBtn').addEventListener('click', () => {
+        if (!stage3d) return;
+        const shown = stage3d.toggleGlbVisibility();
+        document.getElementById('toggleGlbBtn').textContent = shown ? '通常地球儀へ' : '切替';
+      });
+      // Register controls before loading optional globe assets.
+      if (stage3d.disposed) return;
+      try {
+        const pack = await buildUltraHDGlobePack(MAP_ITEMS, stage3d.maxTexSize, stage3d.maxAnisotropy);
+        document.getElementById('texResBadge').textContent = pack.resolutionLabel;
+        stage3d.setTextures(pack);
+        texBtn.disabled = false;
+        const sel = state.selectedId ? (MAP_ITEMS.find(i => i.id === state.selectedId) || null) : null;
+        const anchorCountry = sel ? (sel.category === 'country' ? sel : (state.parentCountryId ? MAP_ITEMS.find(i => i.id === state.parentCountryId) : null)) : null;
+        stage3d.updateSelection({
+          selectedItem: sel,
+          contextAnchorItem: anchorCountry,
+          relatedPins: anchorCountry ? findRelatedItemsForCountry(anchorCountry) : [],
+          filteredItems: getFilteredItems(),
+          shouldFly: false
+        });
+      } catch (e) {
+        console.warn('4K texture synthesis error:', e);
+      }
+
+      const hasBundled = await stage3d.tryLoadBundledGlb('./assets/glb_manifest.json');
+      if (hasBundled) {
+        document.getElementById('toggleGlbBtn').classList.remove('hidden');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
