@@ -230,3 +230,106 @@ export function formatArea(km2) {
   if (km2 >= 1e4) return `約${(km2 / 1e4).toLocaleString('ja-JP', { maximumFractionDigits: 1 })}万km²`;
   return `約${Math.round(km2).toLocaleString('ja-JP')}km²`;
 }
+
+function projectPolysToLocalKm(feat, boxes = null) {
+  const { totalKm2, polys } = featureStats(feat);
+  const use = mainPolys(polys, boxes);
+  if (!use.length) return null;
+  const base = use[0].rings[0];
+  const cLon = (base.minLon + base.maxLon) / 2;
+  const cLat = base.pts.reduce((s, p) => s + p[1], 0) / base.pts.length;
+  const KM_PER_DEG = 111.32;
+  const kx = Math.cos((cLat * Math.PI) / 180) * KM_PER_DEG;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const rings = [];
+  for (const u of use) {
+    for (let i = 0; i < u.rings.length; i++) {
+      const r = u.rings[i];
+      const rc = (r.minLon + r.maxLon) / 2;
+      let shift = 0;
+      while (rc + shift - cLon > 180) shift -= 360;
+      while (rc + shift - cLon < -180) shift += 360;
+      const pts = r.pts.map((p) => [(p[0] + shift - cLon) * kx, -(p[1] - cLat) * KM_PER_DEG]);
+      if (i === 0) {
+        for (const [x, y] of pts) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+      rings.push(pts);
+    }
+  }
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+  const centeredRings = rings.map((pts) => pts.map(([x, y]) => [x - midX, y - midY]));
+  return {
+    rings: centeredRings,
+    widthKm: Math.max(1, maxX - minX),
+    heightKm: Math.max(1, maxY - minY),
+    totalKm2
+  };
+}
+
+function ringsKmToSvgPath(rings, pxPerKm, cx = 0, cy = 0) {
+  let d = '';
+  for (const pts of rings) {
+    const step = Math.max(1, Math.floor(pts.length / 360));
+    let first = true;
+    for (let i = 0; i < pts.length; i += step) {
+      const x = (pts[i][0] * pxPerKm + cx).toFixed(1);
+      const y = (pts[i][1] * pxPerKm + cy).toFixed(1);
+      d += `${first ? 'M' : 'L'}${x} ${y}`;
+      first = false;
+    }
+    d += 'Z';
+  }
+  return d;
+}
+
+/**
+ * Builds an equal-scale (true-size km) overlay comparing target country vs Japan.
+ * Both shapes share the exact same pxPerKm scale so users can drag & rotate Japan over any nation.
+ */
+export function buildTrueSizeOverlayData(targetFeat, jpFeat, { targetBoxes = null, jpBoxes = null, width = 320, height = 220 } = {}) {
+  if (!targetFeat || !jpFeat) return null;
+  const tProj = projectPolysToLocalKm(targetFeat, targetBoxes);
+  const jProj = projectPolysToLocalKm(jpFeat, jpBoxes);
+  if (!tProj || !jProj) return null;
+
+  const pad = 20;
+  const maxWKm = Math.max(tProj.widthKm, jProj.widthKm);
+  const maxHKm = Math.max(tProj.heightKm, jProj.heightKm);
+  const pxPerKm = Math.min((width - pad * 2) / maxWKm, (height - pad * 2) / maxHKm);
+
+  // Pick a clean human-readable scale bar length
+  const niceKmSteps = [50, 100, 200, 500, 1000, 2000, 3000, 5000];
+  let scaleBarKm = 500;
+  for (const km of niceKmSteps) {
+    const px = km * pxPerKm;
+    if (px >= 42 && px <= 120) {
+      scaleBarKm = km;
+      break;
+    }
+    if (px < 42) scaleBarKm = km;
+  }
+
+  return {
+    width,
+    height,
+    cx: width / 2,
+    cy: height / 2,
+    pxPerKm,
+    targetPath: ringsKmToSvgPath(tProj.rings, pxPerKm, width / 2, height / 2),
+    japanPath: ringsKmToSvgPath(jProj.rings, pxPerKm, 0, 0),
+    targetKm2: tProj.totalKm2,
+    japanKm2: jProj.totalKm2,
+    targetSpanKm: Math.round(Math.max(tProj.widthKm, tProj.heightKm)),
+    scaleBarKm,
+    scaleBarPx: Math.round(scaleBarKm * pxPerKm)
+  };
+}

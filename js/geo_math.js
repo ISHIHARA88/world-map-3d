@@ -134,3 +134,26 @@ export function formatJstDiff(offset) {
   if (diff === 0) return '日本と同じ (0時間)';
   return diff > 0 ? `日本より +${diff}時間` : `日本より ${diff}時間`;
 }
+
+export function initialBearingDeg(lat1, lon1, lat2, lon2) {
+  const p1 = (lat1 * Math.PI) / 180;
+  const p2 = (lat2 * Math.PI) / 180;
+  const dl = ((lon2 - lon1) * Math.PI) / 180;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+const COMPASS_DIRS_8 = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+export function bearingToJaDir(deg) {
+  const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+  return COMPASS_DIRS_8[idx];
+}
+
+export function getAntipode(lat, lon) {
+  const antiLat = clamp(-lat, -85, 85);
+  let antiLon = lon > 0 ? lon - 180 : lon + 180;
+  if (antiLon > 180) antiLon -= 360;
+  if (antiLon < -180) antiLon += 360;
+  return { lat: antiLat, lon: antiLon };
+}

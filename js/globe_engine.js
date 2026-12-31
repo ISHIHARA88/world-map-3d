@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import {
   clamp,
+  getAntipode,
   haversineKm,
   latLonToSheetXY,
   latLonToVec3,
@@ -463,6 +464,46 @@ function drawJapaneseLabels(ctx, mapItems, W, H, darkBg = false) {
  * Loads high-res vector 1:50m countries (Natural Earth) and NASA 4K Blue Marble,
  * topography bump, and water mask to synthesize 4K (4096x2048) 360deg seamless globe textures.
  */
+function buildProceduralCloudCanvas(W = 1024, H = 512) {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, H);
+  // Deterministic soft orbital cloud wisps (trade winds & mid-latitude fronts)
+  let seed = 133742;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 210; i++) {
+    const cx = rand() * W;
+    const latBand = (rand() - 0.5) * 1.65;
+    const cy = H * (0.5 + latBand * 0.44);
+    const rx = (22 + rand() * 84) * (W / 1024);
+    const ry = (8 + rand() * 24) * (H / 512);
+    const alpha = 0.06 + rand() * 0.14;
+    const angle = (rand() - 0.5) * 0.45;
+    for (const shift of [0, -W, W]) {
+      ctx.save();
+      ctx.translate(cx + shift, cy);
+      ctx.rotate(angle);
+      ctx.scale(1, ry / rx);
+      const grad = ctx.createRadialGradient(0, 0, rx * 0.08, 0, 0, rx);
+      grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+      grad.addColorStop(0.55, `rgba(235, 246, 255, ${alpha * 0.55})`);
+      grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  return canvas;
+}
+
 export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAniso = 8) {
   const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768;
   const targetW = !isNarrow && maxTexSize >= 4096 ? 4096 : 2048;
@@ -506,6 +547,7 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
   drawJapaneseLabels(vctx, mapItems, targetW, targetH, false);
 
   const pack = {
+    features,
     vector4kMap: mkTex(vecCanvas, true),
     satellite4kMap: null,
     vector4kCanvas: vecCanvas,
@@ -513,6 +555,7 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
     bumpMap: null,
     roughnessMap: null,
     nightMap: null,
+    cloudMap: null,
     resolutionLabel: `${targetW}×${targetH}`,
     _satPromise: null,
     ensureSatellitePack() {
@@ -589,6 +632,7 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
         pack.bumpMap = mkTex(topoImg, false);
         pack.roughnessMap = mkTex(roughCanvas, false);
         pack.nightMap = mkTex(nightCanvas, true);
+        pack.cloudMap = mkTex(buildProceduralCloudCanvas(1024, 512), true);
         return pack;
       });
       return pack._satPromise;
@@ -631,6 +675,10 @@ export class MainWorldStage3D {
 
     this.textures = null;
     this.selectedItem = null;
+    this.selectedFeature = null;
+    this.originItem = null;
+    this.antipodeMode = false;
+    this.antipodeLatLon = null;
     this.contextAnchorItem = null;
     this.relatedPins = [];
     this.filteredItems = [];
@@ -783,32 +831,60 @@ export class MainWorldStage3D {
     this.nightMesh.visible = false;
     this.globeGroup.add(this.nightMesh);
 
-    // Atmospheric Fresnel Rim Glow
-    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.05, 64, 64);
+    // Subtle procedural cloud layer (visible in Satellite mode for orbital realism)
+    const cloudGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 72, 72);
+    this.cloudMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.38,
+      depthWrite: false,
+      roughness: 0.95,
+      metalness: 0.0
+    });
+    this.cloudMesh = new THREE.Mesh(cloudGeo, this.cloudMat);
+    this.cloudMesh.visible = false;
+    this.globeGroup.add(this.cloudMesh);
+
+    // Atmospheric Fresnel Rim Glow with solar twilight scattering
+    const atmoGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.055, 64, 64);
     const atmoMat = new THREE.ShaderMaterial({
       transparent: true,
       side: THREE.BackSide,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      uniforms: { uColor: { value: new THREE.Color(0x38bdf8) } },
+      uniforms: {
+        uColor: { value: new THREE.Color(0x38bdf8) },
+        uSunsetColor: { value: new THREE.Color(0xfb923c) },
+        uSunDir: this.sunDirUniform
+      },
       vertexShader: `
         varying vec3 vNormal;
         varying vec3 vViewPos;
+        varying vec3 vWorldNormal;
         void main() {
           vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
           vNormal = normalize(normalMatrix * normal);
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
           vViewPos = -mvPos.xyz;
           gl_Position = projectionMatrix * mvPos;
         }
       `,
       fragmentShader: `
         uniform vec3 uColor;
+        uniform vec3 uSunsetColor;
+        uniform vec3 uSunDir;
         varying vec3 vNormal;
         varying vec3 vViewPos;
+        varying vec3 vWorldNormal;
         void main() {
           float viewDot = dot(normalize(vNormal), normalize(vViewPos));
-          float rim = pow(clamp(0.66 - viewDot, 0.0, 1.0), 3.0);
-          gl_FragColor = vec4(uColor, rim * 0.72);
+          float rim = pow(clamp(0.68 - viewDot, 0.0, 1.0), 2.85);
+          float sunDot = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float twilight = exp(-pow((sunDot + 0.04) * 4.2, 2.0));
+          float dayFactor = smoothstep(-0.35, 0.45, sunDot);
+          vec3 col = mix(uColor * 0.48, uColor, dayFactor);
+          col = mix(col, uSunsetColor, twilight * 0.42);
+          gl_FragColor = vec4(col, rim * (0.42 + 0.44 * dayFactor + 0.18 * twilight));
         }
       `
     });
@@ -831,6 +907,16 @@ export class MainWorldStage3D {
 
     const merRing = new THREE.Mesh(new THREE.TorusGeometry(11.15, 0.06, 16, 128), brassMat);
     this.ringsGroup.add(merRing);
+
+    // Precision polar brass axis caps (North & South finials)
+    const poleFinialGeo = new THREE.CylinderGeometry(0.065, 0.14, 1.25, 16);
+    const northFinial = new THREE.Mesh(poleFinialGeo, brassMat);
+    northFinial.position.set(0, 10.62, 0);
+    this.ringsGroup.add(northFinial);
+    const southFinial = new THREE.Mesh(poleFinialGeo, brassMat);
+    southFinial.rotation.x = Math.PI;
+    southFinial.position.set(0, -10.62, 0);
+    this.ringsGroup.add(southFinial);
 
     this.eqRing = new THREE.Mesh(new THREE.TorusGeometry(10.65, 0.038, 12, 128), titaniumMat);
     this.eqRing.rotation.x = Math.PI / 2;
@@ -903,6 +989,11 @@ export class MainWorldStage3D {
     if (pack.bumpMap) this.earthMat.bumpMap = pack.bumpMap;
     if (pack.roughnessMap) this.earthMat.roughnessMap = pack.roughnessMap;
     if (pack.nightMap) this.nightShaderMat.uniforms.uNightMap.value = pack.nightMap;
+    if (pack.cloudMap && this.cloudMat) {
+      this.cloudMat.map = pack.cloudMap;
+      this.cloudMat.alphaMap = pack.cloudMap;
+      this.cloudMat.needsUpdate = true;
+    }
 
     this._applyGlobeTextureStyle();
   }
@@ -915,6 +1006,11 @@ export class MainWorldStage3D {
         this.earthMat.bumpMap = pack.bumpMap;
         this.earthMat.roughnessMap = pack.roughnessMap;
         this.nightShaderMat.uniforms.uNightMap.value = pack.nightMap;
+        if (pack.cloudMap && this.cloudMat) {
+          this.cloudMat.map = pack.cloudMap;
+          this.cloudMat.alphaMap = pack.cloudMap;
+          this.cloudMat.needsUpdate = true;
+        }
         this._applyGlobeTextureStyle();
       });
       return;
@@ -927,6 +1023,9 @@ export class MainWorldStage3D {
     const isSat = this.texStyle === 'satellite4k' && Boolean(this.textures.satellite4kMap);
     if (this.nightMesh) {
       this.nightMesh.visible = isSat;
+    }
+    if (this.cloudMesh) {
+      this.cloudMesh.visible = isSat && Boolean(this.textures.cloudMap);
     }
     if (isSat) {
       this.earthMat.map = this.textures.satellite4kMap;
@@ -1079,15 +1178,21 @@ export class MainWorldStage3D {
     this.sunDirUniform.value.copy(v).normalize();
   }
 
-  updateSelection({ selectedItem, contextAnchorItem = null, relatedPins = [], filteredItems, showSubPins = false, compassOrigin, shouldFly = true }) {
+  updateSelection({ selectedItem, selectedFeature = null, originItem = null, antipodeMode = false, contextAnchorItem = null, relatedPins = [], filteredItems, showSubPins = false, compassOrigin, shouldFly = true }) {
     this.selectedItem = selectedItem || null;
+    this.selectedFeature = selectedFeature || null;
+    this.originItem = originItem || null;
+    this.antipodeMode = Boolean(antipodeMode && selectedItem);
+    this.antipodeLatLon = null;
     this.contextAnchorItem = contextAnchorItem || selectedItem || null;
     this.relatedPins = Array.isArray(relatedPins) ? relatedPins : [];
     this.filteredItems = filteredItems || [];
     this.showSubPins = Boolean(showSubPins);
     this.compassOrigin = compassOrigin || 'tokyo';
     this._rebuildOverlays();
-    if (shouldFly && this.selectedItem && this.mode === 'globe') {
+    if (shouldFly && this.antipodeMode && this.antipodeLatLon && this.mode === 'globe') {
+      this.flyToLatLon(this.antipodeLatLon.lat, this.antipodeLatLon.lon);
+    } else if (shouldFly && this.selectedItem && this.mode === 'globe') {
       this.flyToItem(this.selectedItem);
     } else if (shouldFly && this.selectedItem && this.mode === 'desk3d') {
       this._flyToDeskItem(this.selectedItem);
@@ -1394,6 +1499,115 @@ export class MainWorldStage3D {
     this.deskOverlayGroup.add(line);
   }
 
+  _createFlightPlaneMesh(scale = 1) {
+    const grp = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.08 * scale, 0.34 * scale, 8), mat);
+    body.rotation.x = Math.PI / 2;
+    grp.add(body);
+    const wing = new THREE.Mesh(new THREE.BoxGeometry(0.38 * scale, 0.025 * scale, 0.1 * scale), mat);
+    wing.position.set(0, 0, -0.02 * scale);
+    grp.add(wing);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16 * scale, 0.02 * scale, 0.06 * scale), mat);
+    tail.position.set(0, 0, -0.14 * scale);
+    grp.add(tail);
+    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.14 * scale, 10, 10), glowMat);
+    aura.position.set(0, 0, -0.05 * scale);
+    grp.add(aura);
+    return grp;
+  }
+
+  _drawSelectedCountryBorders(feat) {
+    if (!feat || !Array.isArray(feat.polygons)) return;
+    const globeMat = new THREE.LineBasicMaterial({
+      color: 0xfde047,
+      transparent: true,
+      opacity: 0.95
+    });
+    const deskMat = new THREE.LineBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.92
+    });
+    for (const rings of feat.polygons) {
+      const outer = rings[0];
+      if (!outer || !outer.pts || outer.pts.length < 3) continue;
+      const step = outer.pts.length > 260 ? Math.ceil(outer.pts.length / 260) : 1;
+      const gPts = [];
+      let dSeg = [];
+      const flushDeskSeg = () => {
+        if (dSeg.length >= 2) {
+          this.deskOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(dSeg), deskMat));
+        }
+        dSeg = [];
+      };
+      for (let i = 0; i < outer.pts.length; i += step) {
+        const [lon, lat] = outer.pts[i];
+        gPts.push(latLonToVec3(lat, lon, GLOBE_RADIUS + 0.048, new THREE.Vector3()));
+        const normLon = ((lon + 180) % 360 + 360) % 360 - 180;
+        const dx = (normLon / 180) * 12.8;
+        const dz = (-lat / 90) * 6.4;
+        if (dSeg.length > 0 && Math.abs(dx - dSeg[dSeg.length - 1].x) > 10) {
+          flushDeskSeg();
+        }
+        dSeg.push(new THREE.Vector3(dx, 0.145, dz));
+      }
+      if (gPts.length >= 3) {
+        gPts.push(gPts[0].clone());
+        this.globeOverlayGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(gPts), globeMat));
+      }
+      flushDeskSeg();
+    }
+  }
+
+  _drawAntipodeTunnel(selGeo, antiGeo) {
+    const pA = latLonToVec3(selGeo.lat, selGeo.lon, GLOBE_RADIUS + 0.12, new THREE.Vector3());
+    const pB = latLonToVec3(antiGeo.lat, antiGeo.lon, GLOBE_RADIUS + 0.12, new THREE.Vector3());
+    // Glowing core line through Earth's center (visible with depthTest disabled subtly + portal rings at both ends)
+    const coreLineGeo = new THREE.BufferGeometry().setFromPoints([pA, new THREE.Vector3(0, 0, 0), pB]);
+    const coreLineMat = new THREE.LineDashedMaterial({
+      color: 0xc084fc,
+      dashSize: 0.45,
+      gapSize: 0.28,
+      transparent: true,
+      opacity: 0.78,
+      depthTest: false
+    });
+    const coreLine = new THREE.Line(coreLineGeo, coreLineMat);
+    coreLine.computeLineDistances();
+    this.globeOverlayGroup.add(coreLine);
+
+    const antiNorm = pB.clone().normalize();
+    const antiPin = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.016, 0.72, 12),
+      new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+    );
+    antiPin.position.copy(antiNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.36));
+    antiPin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), antiNorm);
+    this.globeOverlayGroup.add(antiPin);
+
+    const antiOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.145, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    antiOrb.position.copy(antiNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.74));
+    this.globeOverlayGroup.add(antiOrb);
+
+    const antiRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.22, 0.36, 36),
+      new THREE.MeshBasicMaterial({
+        color: 0xc084fc,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.92
+      })
+    );
+    antiRing.position.copy(antiNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.08));
+    antiRing.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), antiNorm);
+    this.globeOverlayGroup.add(antiRing);
+  }
+
   _rebuildOverlays() {
     if (this.disposed) return;
     this._clearGroup(this.globeOverlayGroup);
@@ -1416,10 +1630,27 @@ export class MainWorldStage3D {
     const selGeom = classifyItemGeometry(sel);
     const isBroadArea = selGeom.kind === 'area' || selGeom.kind === 'line';
 
-    // Standardize Japan origin on Tokyo cleanly
-    const originCoords = { sheet: 'right', x: 88.8, y: 45.2, lat: 35.69, lon: 139.69, name: '日本（東京）' };
+    // Origin point: custom selected originItem or default Japan (Tokyo)
+    const originCoords = this.originItem
+      ? (() => {
+          const og = resolveItemLatLon(this.originItem);
+          return { ...og, name: this.originItem.name };
+        })()
+      : { sheet: 'right', x: 88.8, y: 45.2, lat: 35.69, lon: 139.69, name: '日本（東京）' };
     const origGeo = { lat: originCoords.lat, lon: originCoords.lon };
     const distKm = Math.round(haversineKm(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
+
+    // Highlight selected country's 3D vector border cleanly on globe & desk
+    if (this.selectedFeature && sel.category === 'country') {
+      this._drawSelectedCountryBorders(this.selectedFeature);
+    }
+
+    // Draw Earth-piercing Antipode tunnel & portal marker when active
+    if (this.antipodeMode && !isBroadArea) {
+      const antiGeo = getAntipode(selGeo.lat, selGeo.lon);
+      this.antipodeLatLon = antiGeo;
+      this._drawAntipodeTunnel(selGeo, antiGeo);
+    }
 
     // Draw subtle category-colored base dots & dashed relational lines for relatedPins
     const anchor = this.contextAnchorItem || sel;
@@ -1548,8 +1779,24 @@ export class MainWorldStage3D {
       this.deskOverlayGroup.add(dHalo);
     }
 
-    // Japan origin marker on desk map when showing another destination
+    // Origin marker on globe & desk when showing another destination
     if (distKm > 180) {
+      const origNorm = latLonToVec3(origGeo.lat, origGeo.lon, 1, new THREE.Vector3()).normalize();
+      const gOrigPin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.038, 0.012, 0.46, 10),
+        new THREE.MeshBasicMaterial({ color: 0x10b981 })
+      );
+      gOrigPin.position.copy(origNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.23));
+      gOrigPin.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), origNorm);
+      this.globeOverlayGroup.add(gOrigPin);
+
+      const gOrigHead = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xa7f3d0 })
+      );
+      gOrigHead.position.copy(origNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.48));
+      this.globeOverlayGroup.add(gOrigHead);
+
       const dOrigPos = this._deskCoordsForItem(originCoords);
       const jPin = new THREE.Mesh(
         new THREE.CylinderGeometry(0.035, 0.012, 0.44, 10),
@@ -1566,7 +1813,7 @@ export class MainWorldStage3D {
       this.deskOverlayGroup.add(jHead);
     }
 
-    // Flight Arc from Japan to selected point (or non-line point)
+    // Flight Arc from Origin to selected point (or non-line point)
     if (this.showOverlayLines && !isBroadArea && distKm > 180) {
       const startVec = latLonToVec3(origGeo.lat, origGeo.lon, GLOBE_RADIUS + 0.08, new THREE.Vector3());
       const endVec = selPos.clone().normalize().multiplyScalar(GLOBE_RADIUS + 0.08);
@@ -1587,10 +1834,7 @@ export class MainWorldStage3D {
           new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.88 })
         )
       );
-      this.flightPulseMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
+      this.flightPulseMesh = this._createFlightPlaneMesh(1.15);
       this.globeOverlayGroup.add(this.flightPulseMesh);
 
       const dOrigPos = this._deskCoordsForItem(originCoords);
@@ -1605,10 +1849,7 @@ export class MainWorldStage3D {
           new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.8 })
         )
       );
-      this.deskPulseMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.13, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
+      this.deskPulseMesh = this._createFlightPlaneMesh(0.9);
       this.deskOverlayGroup.add(this.deskPulseMesh);
     }
 
@@ -1989,12 +2230,24 @@ export class MainWorldStage3D {
       }
     }
 
-    this.flightProgress = (this.flightProgress + 0.0075) % 1;
+    if (this.cloudMesh && this.cloudMesh.visible && this.mode === 'globe') {
+      this.cloudMesh.rotation.y += 0.00022;
+    }
+
+    this.flightProgress = (this.flightProgress + 0.0068) % 1;
     if (this.flightCurve && this.flightPulseMesh && this.mode === 'globe') {
-      this.flightCurve.getPointAt(this.flightProgress, this.flightPulseMesh.position);
+      const pos = this.flightCurve.getPointAt(this.flightProgress);
+      const nextPos = this.flightCurve.getPointAt(Math.min(0.999, this.flightProgress + 0.015));
+      this.flightPulseMesh.position.copy(pos);
+      this.flightPulseMesh.up.copy(pos).normalize();
+      this.flightPulseMesh.lookAt(nextPos);
     }
     if (this.deskFlightCurve && this.deskPulseMesh && this.mode === 'desk3d') {
-      this.deskFlightCurve.getPointAt(this.flightProgress, this.deskPulseMesh.position);
+      const pos = this.deskFlightCurve.getPointAt(this.flightProgress);
+      const nextPos = this.deskFlightCurve.getPointAt(Math.min(0.999, this.flightProgress + 0.015));
+      this.deskPulseMesh.position.copy(pos);
+      this.deskPulseMesh.up.set(0, 1, 0);
+      this.deskPulseMesh.lookAt(nextPos);
     }
 
     for (let i = this.ripples.length - 1; i >= 0; i--) {

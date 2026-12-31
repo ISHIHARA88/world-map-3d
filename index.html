@@ -159,13 +159,25 @@
     .space-viewer { border-color: #3b506b; }
     #viewer3dStage.stage-3d-fullscreen { background: transparent; }
     .space-fullscreen > :is(header, footer),
-    .space-fullscreen :is(#resultsSection, #detailCardShell, #openFlagQuizBtn) {
+    .space-fullscreen :is(#resultsSection, #detailCardShell, #openFlagQuizBtn, #quickAntipodeBtn) {
       visibility: hidden;
     }
     #learnDrawer,
-    #supportDrawer { background: rgba(8, 17, 31, 0.38); }
-    body:has(#learnDrawer:not(.hidden), #supportDrawer:not(.hidden)) > :is(header, main, footer) {
+    #supportDrawer,
+    #passportDrawer { background: rgba(8, 17, 31, 0.42); }
+    body:has(#learnDrawer:not(.hidden), #supportDrawer:not(.hidden), #passportDrawer:not(.hidden)) > :is(header, main, footer) {
       visibility: hidden;
+    }
+    .true-size-stage {
+      touch-action: none;
+      user-select: none;
+      background-image:
+        radial-gradient(circle at 1px 1px, rgba(100, 116, 139, 0.16) 1px, transparent 0);
+      background-size: 16px 16px;
+    }
+    .passport-stamp-done {
+      background: linear-gradient(135deg, #f7fee7 0%, #ffffff 100%);
+      border-color: #84cc16;
     }
     #recordsSourceNote { color: #d2e2f5; }
     .thin-scroll::-webkit-scrollbar {
@@ -308,7 +320,7 @@
         </div>
       </div>
 
-      <!-- Primary Feature Actions: Learn/Quiz & Gentle Support -->
+      <!-- Primary Feature Actions: Learn/Quiz & Passport & Gentle Support -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button
           type="button"
@@ -320,6 +332,19 @@
           <i data-lucide="graduation-cap" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
           <span class="sm:hidden">学ぶ</span>
           <span class="hidden sm:inline">学ぶ・クイズ</span>
+        </button>
+
+        <button
+          type="button"
+          id="togglePassportDrawerBtn"
+          aria-expanded="false"
+          aria-controls="passportDrawer"
+          title="探検した国のスタンプ帳・達成率を見る"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-300/90 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition shrink-0 whitespace-nowrap"
+        >
+          <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
+          <span class="hidden md:inline">パスポート</span>
+          <span id="passportProgressBadge" class="text-[11px] font-extrabold text-amber-800">1/50</span>
         </button>
 
         <button
@@ -452,16 +477,29 @@
     <!-- Main Visual Column: Pure 3D Earth + Unified Location & Lesson Card -->
     <section id="viewerCardWrap" class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-4 order-1 lg:order-2 lg:sticky lg:top-[58px]">
 
-      <button
-        type="button"
-        id="openFlagQuizBtn"
-        aria-controls="learnDrawer"
-        class="min-h-11 w-full flex items-center gap-2 px-4 py-2 rounded-xl bg-lime-50 border border-lime-300 text-sm font-bold text-lime-950 text-left transition"
-      >
-        <i data-lucide="flag" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
-        <span class="flex-1">国旗・国の形クイズ</span>
-        <i data-lucide="arrow-right" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
-      </button>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button
+          type="button"
+          id="openFlagQuizBtn"
+          aria-controls="learnDrawer"
+          class="min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-xs sm:text-sm font-bold text-lime-950 text-left transition shadow-xs"
+        >
+          <i data-lucide="flag" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
+          <span class="flex-1 truncate">国旗・国の形クイズ</span>
+          <i data-lucide="arrow-right" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
+        </button>
+
+        <button
+          type="button"
+          id="quickAntipodeBtn"
+          aria-pressed="false"
+          class="min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-xs sm:text-sm font-bold text-purple-100 text-left transition shadow-xs"
+        >
+          <i data-lucide="orbit" class="w-4 h-4 shrink-0 text-purple-300" stroke-width="1.75" aria-hidden="true"></i>
+          <span id="quickAntipodeLabel" class="flex-1 truncate">地球の裏側（対蹠点）へワープ</span>
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0 text-amber-300" stroke-width="1.75" aria-hidden="true"></i>
+        </button>
+      </div>
 
       <!-- Viewer Card (Globe directly opens at top with balanced glass controls) -->
       <div class="space-viewer rounded-2xl border overflow-hidden">
@@ -1210,15 +1248,57 @@
   </section>
 
   <!-- ============================================================
+       DEDICATED WORLD EXPLORER PASSPORT DRAWER (Local Progress & Stamps)
+       ============================================================ -->
+  <section
+    id="passportDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="世界探検パスポート"
+    class="hidden fixed inset-0 z-50 bg-slate-50 flex flex-col overflow-hidden"
+  >
+    <div class="bg-white border-b border-slate-200 shrink-0 shadow-sm">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          id="backFromPassportBtn"
+          class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4" stroke-width="2"></i>
+          <span>地図に戻る</span>
+        </button>
+        <div class="flex items-center justify-center gap-2 min-w-0">
+          <i data-lucide="award" class="w-4 h-4 text-amber-600 shrink-0" stroke-width="2"></i>
+          <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">世界探検パスポート</span>
+        </div>
+        <button
+          type="button"
+          id="closePassportDrawerBtn"
+          aria-label="パスポートを閉じる"
+          class="inline-flex items-center justify-center w-9 h-9 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition shrink-0"
+        >
+          <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+        </button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto thin-scroll">
+      <div id="passportContent" class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5 text-left"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
        APPLICATION SCRIPT
        ============================================================ -->
   <script type="module">
     import { GRID_BANDS, DIR_ANGLES, MAP_ITEMS } from './data/map_data.js';
     import {
+      bearingToJaDir,
       clamp,
       formatJstDiff,
       formatUtc,
+      getAntipode,
       haversineKm,
+      initialBearingDeg,
       lonToUtcOffset
     } from './js/geo_math.js';
     import { MainWorldStage3D, PIN_ROLE_META, buildUltraHDGlobePack, classifyItemGeometry, classifyPinRole, resolveItemLatLon } from './js/globe_engine.js';
@@ -1228,6 +1308,7 @@
       getKnowledgeForItem
     } from './js/knowledge_db.js';
     import {
+      buildTrueSizeOverlayData,
       featureStats,
       findFeatureForItem,
       formatArea,
@@ -1236,7 +1317,7 @@
       shapeSvg,
       shapesReady
     } from './js/country_shapes.js';
-    import { MAP_ID_TO_C50 } from './js/countries_50.js';
+    import { COUNTRIES_50, MAP_ID_TO_C50 } from './js/countries_50.js';
     import { createQuiz50Controller } from './js/quiz_50_ui.js';
     import { JAPAN_RECORD_CATS, JAPAN_RECORDS, RECORD_CATS, RECORDS, formatRecordValue } from './data/records_data.js';
     import { RecordsStage } from './js/records_3d.js';
@@ -1258,6 +1339,55 @@
         : ratio >= 1
           ? `日本の約${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}倍の広さ`
           : `日本の約${(1 / ratio) >= 10 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1)}分の1の広さ`;
+
+      const jpItem = MAP_ITEMS.find(i => i.id === 'jp');
+      const jpFeat = jpItem ? findFeatureForItem(jpItem) : null;
+      const canOverlay = item.id !== 'jp' && Boolean(jpFeat);
+      let trueSizeHtml = '';
+      if (canOverlay && state.trueSizeOpen) {
+        const ts = buildTrueSizeOverlayData(feat, jpFeat, {
+          targetBoxes: c50?.boxes,
+          jpBoxes: MAP_ID_TO_C50.jp?.boxes,
+          width: 340,
+          height: 224
+        });
+        if (ts) {
+          trueSizeHtml = `
+            <div class="col-span-2 mt-1 rounded-xl bg-white border border-lime-300/90 p-3 space-y-2.5 shadow-2xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                  <span class="inline-block w-2.5 h-2.5 rounded-sm bg-rose-500/80 border border-rose-700"></span>
+                  <span>日本（赤）をドラッグ＆回転して実寸比較</span>
+                </div>
+                <button type="button" id="resetTrueSizeBtn" class="text-[11px] font-semibold text-lime-800 hover:underline">位置リセット</button>
+              </div>
+              <div id="trueSizeStage" class="true-size-stage relative w-full rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden cursor-grab active:cursor-grabbing">
+                <svg id="trueSizeSvg" viewBox="0 0 ${ts.width} ${ts.height}" class="w-full h-[200px] sm:h-[224px] block">
+                  <path d="${ts.targetPath}" fill="#84cc16" fill-opacity="0.34" stroke="#3f6212" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd" />
+                  <g id="trueSizeJapanGroup" transform="translate(${ts.cx.toFixed(1)}, ${ts.cy.toFixed(1)}) rotate(0)">
+                    <path d="${ts.japanPath}" fill="#f43f5e" fill-opacity="0.62" stroke="#9f1239" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd" />
+                  </g>
+                  <g transform="translate(12, ${ts.height - 16})">
+                    <line x1="0" y1="0" x2="${Math.max(24, ts.scaleBarPx)}" y2="0" stroke="#334155" stroke-width="2" />
+                    <line x1="0" y1="-4" x2="0" y2="4" stroke="#334155" stroke-width="1.5" />
+                    <line x1="${Math.max(24, ts.scaleBarPx)}" y1="-4" x2="${Math.max(24, ts.scaleBarPx)}" y2="4" stroke="#334155" stroke-width="1.5" />
+                    <text x="0" y="-6" font-size="10" font-weight="700" fill="#334155">実寸 ${ts.scaleBarKm.toLocaleString()} km</text>
+                  </g>
+                </svg>
+              </div>
+              <div class="flex items-center gap-2.5 text-[11px] text-slate-600">
+                <span class="shrink-0 font-semibold">日本を回転:</span>
+                <input id="trueSizeRotSlider" type="range" min="-180" max="180" step="1" value="0" class="flex-1 accent-rose-600 h-1.5 cursor-pointer" />
+                <span id="trueSizeRotVal" class="w-10 text-right font-mono font-bold text-slate-700">0°</span>
+              </div>
+              <p class="text-[10px] text-slate-500 leading-relaxed">
+                メルカトル図法の歪みを除き、両国を全く同じ実寸（km基準）で並べています。${item.name}の最大幅の目安は約${ts.targetSpanKm.toLocaleString()} kmです。
+              </p>
+            </div>
+          `;
+        }
+      }
+
       return `
         <div class="mt-4 sm:mt-5 rounded-xl border border-lime-200 bg-lime-50/60 p-3.5 sm:p-5 grid grid-cols-[124px_1fr] sm:grid-cols-[164px_1fr] gap-3.5 sm:gap-6 items-center text-left">
           <div class="w-[124px] h-[124px] sm:w-[164px] sm:h-[164px] rounded-xl bg-white border border-lime-200 p-1.5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block shadow-2xs">${svg}</div>
@@ -1276,12 +1406,64 @@
               </div>
             </div>
             <div class="text-xs sm:text-[13px] font-medium text-lime-950 leading-snug">${ratioText}</div>
+            ${canOverlay ? `
+              <div class="pt-0.5">
+                <button type="button" id="toggleTrueSizeBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-2xs ${
+                  state.trueSizeOpen
+                    ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                    : 'bg-slate-900 hover:bg-slate-800 text-white'
+                }">
+                  <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0" stroke-width="2"></i>
+                  <span>${state.trueSizeOpen ? '実寸重ね比べを閉じる' : '日本と実寸で重ねて比べる'}</span>
+                </button>
+              </div>
+            ` : ''}
           </div>
+          ${trueSizeHtml}
           <p class="col-span-2 pt-2.5 border-t border-lime-200/70 text-[11px] text-slate-600 leading-relaxed flex items-start sm:items-center gap-1.5">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-white shadow-sm shrink-0 mt-1 sm:mt-0"></span>
             <span><strong>赤い点</strong>は${c50?.capital ? `首都（${c50.capital}）` : 'この国の中心'}の位置です（海外領土を除いた本土シルエット）。</span>
           </p>
         </div>`;
+    }
+
+    const PASSPORT_STORAGE_KEY = 'world_map_3d_passport_v1';
+    function loadPassport() {
+      try {
+        const raw = localStorage.getItem(PASSPORT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            visitedIds: Array.isArray(parsed.visitedIds) ? parsed.visitedIds : ['jp'],
+            visitedCountries50: Array.isArray(parsed.visitedCountries50) ? parsed.visitedCountries50 : ['jp']
+          };
+        }
+      } catch (_) {}
+      return { visitedIds: ['jp'], visitedCountries50: ['jp'] };
+    }
+    const passport = loadPassport();
+    function savePassport() {
+      try {
+        localStorage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify(passport));
+      } catch (_) {}
+    }
+    function syncPassportBadge() {
+      const el = document.getElementById('passportProgressBadge');
+      if (el) el.textContent = `${passport.visitedCountries50.length}/${COUNTRIES_50.length}`;
+    }
+    function recordPassportVisit(itemId) {
+      if (!itemId) return;
+      let changed = false;
+      if (!passport.visitedIds.includes(itemId)) {
+        passport.visitedIds.push(itemId);
+        changed = true;
+      }
+      if (MAP_ID_TO_C50[itemId] && !passport.visitedCountries50.includes(itemId)) {
+        passport.visitedCountries50.push(itemId);
+        changed = true;
+      }
+      if (changed) savePassport();
+      syncPassportBadge();
     }
 
     const state = {
@@ -1293,6 +1475,9 @@
       sortBy: 'relevance',
       mainMode: 'globe',
       selectedId: 'jp',
+      originId: null, // null = Tokyo default, or MAP_ITEMS id for 2-point custom compare
+      antipodeMode: false,
+      trueSizeOpen: false,
       parentCountryId: 'jp',
       isBottomSheetOpen: false,
       jstHourOffset: null,
@@ -2122,6 +2307,8 @@
       });
 
       const selected = state.selectedId ? (MAP_ITEMS.find(i => i.id === state.selectedId) || items[0] || null) : null;
+      const selectedFeature = selected && selected.category === 'country' && shapesReady() ? findFeatureForItem(selected) : null;
+      const originItem = state.originId ? (MAP_ITEMS.find(i => i.id === state.originId) || null) : null;
       const anchorCountry = selected
         ? (selected.category === 'country'
             ? selected
@@ -2137,12 +2324,26 @@
         state.activeThemeId
       );
 
+      const antiBtn = document.getElementById('quickAntipodeBtn');
+      const antiLbl = document.getElementById('quickAntipodeLabel');
+      if (antiBtn && antiLbl) {
+        const active = Boolean(state.antipodeMode && selected);
+        antiBtn.setAttribute('aria-pressed', String(active));
+        antiBtn.className = active
+          ? 'min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 border border-purple-300 text-xs sm:text-sm font-bold text-white text-left transition shadow-sm'
+          : 'min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-xs sm:text-sm font-bold text-purple-100 text-left transition shadow-xs';
+        antiLbl.textContent = active ? '対蹠点ワープ中（タップで解除）' : '地球の裏側（対蹠点）へワープ';
+      }
+
       if (stage3d) {
         stage3d.setActive(true);
         stage3d.setStageMode(state.mainMode);
         stage3d.setJstHours(getBaseJstMinutes() / 60);
         stage3d.updateSelection({
           selectedItem: selected,
+          selectedFeature,
+          originItem,
+          antipodeMode: state.antipodeMode,
           contextAnchorItem: anchorCountry,
           relatedPins,
           filteredItems: items,
@@ -2220,17 +2421,77 @@
       const isBroad = gKind === 'area' || gKind === 'line';
 
       const selGeo = resolveItemLatLon(item);
-      const origGeo = { lat: 35.69, lon: 139.69 };
+      const customOrigin = state.originId ? MAP_ITEMS.find(i => i.id === state.originId) : null;
+      const origGeo = customOrigin ? resolveItemLatLon(customOrigin) : { lat: 35.69, lon: 139.69 };
+      const originLabel = customOrigin ? customOrigin.name : '日本（東京）';
+      const isSameAsOrigin = customOrigin ? customOrigin.id === item.id : (item.id === 'jp' || item.id === 'tokyo');
       const distKm = Math.round(haversineKm(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
       const approxHours = distKm > 150 ? Math.max(1, Math.round((distKm / 850) * 10) / 10) : 0;
+      const dynamicDirLabel = isSameAsOrigin
+        ? '出発点'
+        : (customOrigin
+            ? bearingToJaDir(initialBearingDeg(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon))
+            : dirLabel);
+      const origUtc = customOrigin ? lonToUtcOffset(customOrigin.lonBand) : 9;
+      const originTimeDiff = utc - origUtc;
+      const originDiffTxt = originTimeDiff === 0
+        ? `${originLabel}と同じ時刻`
+        : `${originLabel}より ${originTimeDiff > 0 ? '+' : ''}${originTimeDiff}時間`;
       const latTxt = `${selGeo.lat >= 0 ? '北緯' : '南緯'} ${Math.abs(selGeo.lat).toFixed(1)}°`;
       const lonTxt = `${selGeo.lon >= 0 ? '東経' : '西経'} ${Math.abs(selGeo.lon).toFixed(1)}°`;
+
+      // Compute Antipode (exact opposite point on Earth) + nearest recorded spot
+      const antiGeo = getAntipode(selGeo.lat, selGeo.lon);
+      let nearestAnti = null;
+      let nearestAntiDist = Infinity;
+      if (state.antipodeMode && !isBroad) {
+        for (const cand of MAP_ITEMS) {
+          if (cand.category === 'feature') continue;
+          const cg = resolveItemLatLon(cand);
+          const d = haversineKm(antiGeo.lat, antiGeo.lon, cg.lat, cg.lon);
+          if (d < nearestAntiDist) {
+            nearestAntiDist = d;
+            nearestAnti = cand;
+          }
+        }
+      }
+      const antiLatTxt = `${antiGeo.lat >= 0 ? '北緯' : '南緯'} ${Math.abs(antiGeo.lat).toFixed(1)}°`;
+      const antiLonTxt = `${antiGeo.lon >= 0 ? '東経' : '西経'} ${Math.abs(antiGeo.lon).toFixed(1)}°`;
+      const antipodeCardHtml = (state.antipodeMode && !isBroad) ? `
+        <div class="mt-4 rounded-xl bg-gradient-to-br from-purple-950 via-slate-900 to-indigo-950 border border-purple-400/50 p-4 text-left text-white space-y-2.5 shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200">
+              <i data-lucide="orbit" class="w-4 h-4 text-amber-300" stroke-width="2"></i>
+              <span>${item.name}の「地球の裏側（対蹠点）」</span>
+            </div>
+            <button type="button" id="closeAntipodeCardBtn" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white transition">元の場所へ戻る</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="rounded-lg bg-white/10 p-2.5 space-y-1">
+              <div class="text-[10px] text-purple-200">地球の中心を貫いた先の座標</div>
+              <div class="font-bold text-amber-300">${antiLatTxt} ・ ${antiLonTxt}</div>
+              <div class="text-[11px] text-slate-200">距離 約20,000 km ・ 時差 約12時間（昼夜が真逆）</div>
+            </div>
+            <div class="rounded-lg bg-white/10 p-2.5 space-y-1">
+              <div class="text-[10px] text-purple-200">最寄りの収録スポット</div>
+              ${nearestAnti ? `
+                <div class="font-bold text-white">${nearestAnti.name} <span class="text-[11px] font-normal text-purple-200">（約${Math.round(nearestAntiDist).toLocaleString()} km）</span></div>
+                <div class="pt-0.5">
+                  <button type="button" id="jumpAntipodeNearestBtn" data-target-id="${nearestAnti.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold transition">
+                    <span>${nearestAnti.name}へ移動 →</span>
+                  </button>
+                </div>
+              ` : '<div class="text-slate-300">広大な外洋エリアです</div>'}
+            </div>
+          </div>
+        </div>
+      ` : '';
 
       const know = getKnowledgeForItem(item, {
         distKm,
         lat: selGeo.lat,
         lon: selGeo.lon,
-        originName: '東京'
+        originName: originLabel
       });
       const activeLearnBody = know[state.learnLevel] || know.kids;
 
@@ -2238,6 +2499,8 @@
         <div class="pb-3.5 border-b border-slate-100 text-left">
           <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${item.summary}</p>
         </div>
+
+        ${antipodeCardHtml}
 
         ${renderCountryShapeBlock(item)}
 
@@ -2288,13 +2551,13 @@
           </div>
 
           <!-- Azimuth Compass & Flight Distance (or Broad Area / Line Context) -->
-          <div id="compassBlock" class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-4 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[11px] font-bold text-emerald-900 inline-flex items-center gap-1.5">
-                <i data-lucide="${gKind === 'line' ? 'minus' : isBroad ? 'globe-2' : 'compass'}" class="w-3.5 h-3.5" stroke-width="1.75"></i>
-                <span>${gKind === 'line' ? '地球の基準線（ライン表示）' : isBroad ? '広いエリア・海域（エリア表示）' : '日本（東京）からの方向と距離'}</span>
+          <div id="compassBlock" class="rounded-xl bg-emerald-50/70 border border-emerald-200/80 p-4 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-emerald-900 inline-flex items-center gap-1.5 min-w-0">
+                <i data-lucide="${gKind === 'line' ? 'minus' : isBroad ? 'globe-2' : 'compass'}" class="w-3.5 h-3.5 shrink-0" stroke-width="1.75"></i>
+                <span class="truncate">${gKind === 'line' ? '地球の基準線（ライン表示）' : isBroad ? '広いエリア・海域（エリア表示）' : `${originLabel}からの方向と距離`}</span>
               </span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">Grid ${item.grid}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 shrink-0">Grid ${item.grid}</span>
             </div>
             ${isBroad ? `
               <div class="space-y-2 text-xs">
@@ -2306,15 +2569,28 @@
               </div>
             ` : `
               <div class="flex items-center gap-3">
-                ${buildCompassSvg(dirLabel, '日本（東京）')}
-                <div class="space-y-1 text-xs">
-                  <div class="text-[11px] text-slate-500">日本（東京）からの最短方角</div>
-                  <div class="text-xl font-bold text-emerald-950 leading-none">${dirLabel}</div>
+                ${buildCompassSvg(dynamicDirLabel, originLabel)}
+                <div class="space-y-1 text-xs min-w-0">
+                  <div class="text-[11px] text-slate-500 truncate">${originLabel}からの最短方角</div>
+                  <div class="text-xl font-bold text-emerald-950 leading-none">${dynamicDirLabel}</div>
                   <div class="text-[11px] text-slate-600 pt-1">
-                    ${dirLabel === '中心' ? '日本基準点' : `最短約 <strong class="text-emerald-900">${distKm.toLocaleString()} km</strong>（飛行機 約${approxHours}時間）`}
+                    ${isSameAsOrigin ? `${originLabel}（出発基準点）` : `最短約 <strong class="text-emerald-900">${distKm.toLocaleString()} km</strong>（飛行機 約${approxHours}時間）`}
                   </div>
-                  <div class="text-[10px] text-slate-500">${latTxt} ・ ${lonTxt}</div>
+                  <div class="text-[10px] text-slate-500">${customOrigin ? `${originDiffTxt} ・ ` : ''}${latTxt} ・ ${lonTxt}</div>
                 </div>
+              </div>
+              <div class="pt-2 border-t border-emerald-200/70 flex flex-wrap items-center gap-1.5">
+                ${!isSameAsOrigin ? `
+                  <button type="button" id="setOriginHereBtn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-[11px] font-bold text-emerald-900 transition">
+                    <i data-lucide="plane-takeoff" class="w-3 h-3" stroke-width="2"></i>
+                    <span>ここを出発地にして2地点比較</span>
+                  </button>
+                ` : `
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold">出発地に設定中（別の場所を選ぶと航路計測）</span>
+                `}
+                ${customOrigin ? `
+                  <button type="button" id="resetOriginTokyoBtn" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700 transition">東京起点に戻す</button>
+                ` : ''}
               </div>
             `}
           </div>
@@ -2391,6 +2667,92 @@
         });
       });
 
+      // True Size Overlay toggle + pointer drag & rotation
+      document.getElementById('toggleTrueSizeBtn')?.addEventListener('click', () => {
+        state.trueSizeOpen = !state.trueSizeOpen;
+        renderDetailPanel();
+      });
+      const tsSvg = document.getElementById('trueSizeSvg');
+      const tsJapan = document.getElementById('trueSizeJapanGroup');
+      const tsRotSlider = document.getElementById('trueSizeRotSlider');
+      const tsRotVal = document.getElementById('trueSizeRotVal');
+      const tsResetBtn = document.getElementById('resetTrueSizeBtn');
+      if (tsSvg && tsJapan) {
+        const vb = tsSvg.viewBox.baseVal;
+        const initX = vb.width / 2;
+        const initY = vb.height / 2;
+        let tx = initX;
+        let ty = initY;
+        let rot = 0;
+        let dragging = false;
+        let startClientX = 0;
+        let startClientY = 0;
+        let startTx = tx;
+        let startTy = ty;
+        const applyTf = () => {
+          tsJapan.setAttribute('transform', `translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) rotate(${rot})`);
+          if (tsRotVal) tsRotVal.textContent = `${rot}°`;
+        };
+        tsSvg.addEventListener('pointerdown', (e) => {
+          dragging = true;
+          startClientX = e.clientX;
+          startClientY = e.clientY;
+          startTx = tx;
+          startTy = ty;
+          tsSvg.setPointerCapture?.(e.pointerId);
+        });
+        tsSvg.addEventListener('pointermove', (e) => {
+          if (!dragging) return;
+          const rect = tsSvg.getBoundingClientRect();
+          const scaleX = vb.width / Math.max(1, rect.width);
+          const scaleY = vb.height / Math.max(1, rect.height);
+          tx = clamp(startTx + (e.clientX - startClientX) * scaleX, 12, vb.width - 12);
+          ty = clamp(startTy + (e.clientY - startClientY) * scaleY, 12, vb.height - 12);
+          applyTf();
+        });
+        const stopDrag = () => { dragging = false; };
+        tsSvg.addEventListener('pointerup', stopDrag);
+        tsSvg.addEventListener('pointercancel', stopDrag);
+        tsRotSlider?.addEventListener('input', (e) => {
+          rot = parseInt(e.target.value, 10) || 0;
+          applyTf();
+        });
+        tsResetBtn?.addEventListener('click', () => {
+          tx = initX;
+          ty = initY;
+          rot = 0;
+          if (tsRotSlider) tsRotSlider.value = '0';
+          applyTf();
+        });
+      }
+
+      // 2-Point Custom Origin controls
+      document.getElementById('setOriginHereBtn')?.addEventListener('click', () => {
+        state.originId = item.id;
+        state.antipodeMode = false;
+        updateAll({ shouldFly: false });
+      });
+      document.getElementById('resetOriginTokyoBtn')?.addEventListener('click', () => {
+        state.originId = null;
+        updateAll({ shouldFly: false });
+      });
+
+      // Antipode card actions
+      document.getElementById('closeAntipodeCardBtn')?.addEventListener('click', () => {
+        state.antipodeMode = false;
+        updateAll({ shouldFly: true });
+      });
+      document.getElementById('jumpAntipodeNearestBtn')?.addEventListener('click', (e) => {
+        const targetId = e.currentTarget.dataset.targetId;
+        const target = MAP_ITEMS.find(i => i.id === targetId);
+        if (!target) return;
+        state.antipodeMode = false;
+        state.selectedId = target.id;
+        state.parentCountryId = target.category === 'country' ? target.id : null;
+        updateAll({ shouldFly: true });
+        scrollToViewerTop();
+      });
+
       if (window.lucide) lucide.createIcons();
     }
 
@@ -2440,6 +2802,9 @@
       } else if (!state.selectedId && hasActiveCriteria && items.length > 0) {
         state.selectedId = items[0].id;
         state.parentCountryId = items[0].category === 'country' ? items[0].id : null;
+      }
+      if (state.selectedId) {
+        recordPassportVisit(state.selectedId);
       }
       renderGridBar();
       renderLearnThemes();
@@ -2576,6 +2941,157 @@
       window.__closeLearnView = closeLearnView;
       window.__closeSupportView = closeSupportView;
 
+      // World Explorer Passport Drawer
+      const passportDrawer = document.getElementById('passportDrawer');
+      const passportBtn = document.getElementById('togglePassportDrawerBtn');
+      let passportOpener = null;
+
+      function getExplorerRank(c50Count) {
+        if (c50Count >= 40) return { title: '地球マスター', desc: '世界のほとんどの主要国を制覇！', cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+        if (c50Count >= 20) return { title: '大陸エクスプローラー', desc: '複数の大陸をまたぐベテラン探検家', cls: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
+        if (c50Count >= 7) return { title: '世界トラベラー', desc: '世界の距離と時差が身についてきた！', cls: 'bg-sky-100 text-sky-900 border-sky-300' };
+        return { title: '見習いナビゲーター', desc: '地球儀を回してスタンプを集めよう', cls: 'bg-slate-100 text-slate-800 border-slate-300' };
+      }
+
+      function renderPassportDrawer() {
+        const host = document.getElementById('passportContent');
+        if (!host) return;
+        const c50Entries = Object.entries(MAP_ID_TO_C50).map(([mapId, c50]) => {
+          const item = MAP_ITEMS.find(i => i.id === mapId);
+          return { mapId, c50, item, visited: passport.visitedCountries50.includes(mapId) };
+        });
+        const total50 = c50Entries.length;
+        const done50 = c50Entries.filter(e => e.visited).length;
+        const pct = Math.round((done50 / Math.max(1, total50)) * 100);
+        const rank = getExplorerRank(done50);
+
+        const regions = ['アジア', 'ヨーロッパ', 'アフリカ', '北アメリカ', '南アメリカ', 'オセアニア'];
+        const regionStatsHtml = regions.map(reg => {
+          const inReg = c50Entries.filter(e => e.item?.region === reg);
+          const inDone = inReg.filter(e => e.visited).length;
+          const rPct = inReg.length ? Math.round((inDone / inReg.length) * 100) : 0;
+          return `
+            <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-800">${reg}</span>
+                <span class="font-semibold text-slate-600">${inDone}/${inReg.length}</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                <div class="h-full rounded-full bg-lime-600 transition-all" style="width:${rPct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        host.innerHTML = `
+          <div class="rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="space-y-1">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold ${rank.cls}">
+                  <i data-lucide="award" class="w-3.5 h-3.5" stroke-width="2"></i>
+                  <span>ランク：${rank.title}</span>
+                </div>
+                <p class="text-xs text-slate-600">${rank.desc}（記録はこの端末のブラウザ内にのみ自動保存されます）</p>
+              </div>
+              <div class="text-right">
+                <div class="text-2xl font-extrabold text-slate-900 leading-none">${done50} <span class="text-sm font-semibold text-slate-500">/ ${total50}ヶ国</span></div>
+                <div class="text-[11px] text-slate-500 mt-1">累計訪問スポット: <strong class="text-slate-800">${passport.visitedIds.length}</strong>件</div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                <span>主要50カ国スタンプ達成率</span>
+                <span class="text-lime-800 font-bold">${pct}%</span>
+              </div>
+              <div class="h-2.5 rounded-full bg-slate-100 border border-slate-200 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-lime-500 to-emerald-600 transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">${regionStatsHtml}</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">世界50カ国スタンプ帳（タップで3D地球儀へ移動）</h3>
+              <button type="button" id="resetPassportBtn" class="text-[11px] font-semibold text-slate-500 hover:text-rose-600 underline">記録をリセット</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+              ${c50Entries.map(({ mapId, c50, item, visited }) => `
+                <button type="button" data-passport-jump="${mapId}" class="text-left rounded-xl border p-2.5 flex items-center gap-2.5 transition hover:border-lime-500 hover:shadow-xs ${
+                  visited ? 'passport-stamp-done' : 'bg-slate-50/70 border-slate-200 opacity-70 hover:opacity-100'
+                }">
+                  <div class="w-9 h-6 rounded overflow-hidden border border-slate-200 shrink-0 bg-white [&>svg]:w-full [&>svg]:h-full [&>svg]:block ${visited ? '' : 'grayscale'}">${c50.flag || ''}</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold text-slate-900 truncate">${item?.name || c50.name}</div>
+                    <div class="text-[10px] font-semibold ${visited ? 'text-lime-800' : 'text-slate-400'}">${visited ? '✓ 探検済み' : '未訪問'}</div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+
+        host.querySelectorAll('[data-passport-jump]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            closePassportView();
+            jumpToCountry(btn.dataset.passportJump);
+          });
+        });
+        document.getElementById('resetPassportBtn')?.addEventListener('click', () => {
+          passport.visitedIds = ['jp'];
+          passport.visitedCountries50 = ['jp'];
+          savePassport();
+          syncPassportBadge();
+          renderPassportDrawer();
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openPassportView(opener) {
+        passportOpener = opener;
+        filterDrawer.classList.add('hidden');
+        filterBtn.setAttribute('aria-expanded', 'false');
+        if (!learnDrawer.classList.contains('hidden')) closeLearnView();
+        if (!supportDrawer.classList.contains('hidden')) closeSupportView();
+        renderPassportDrawer();
+        passportDrawer.classList.remove('hidden');
+        passportBtn?.setAttribute('aria-expanded', 'true');
+        mapSections.forEach(section => { section.inert = true; });
+        document.getElementById('backFromPassportBtn')?.focus();
+        document.body.classList.add('overflow-hidden');
+        if (stage3d) stage3d.setActive(false);
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closePassportView() {
+        if (passportDrawer.classList.contains('hidden')) return;
+        passportDrawer.classList.add('hidden');
+        passportBtn?.setAttribute('aria-expanded', 'false');
+        mapSections.forEach(section => { section.inert = false; });
+        passportOpener?.focus({ preventScroll: true });
+        passportOpener = null;
+        document.body.classList.remove('overflow-hidden');
+        if (stage3d) stage3d.setActive(true);
+      }
+
+      window.__closePassportView = closePassportView;
+      passportBtn?.addEventListener('click', () => {
+        if (passportDrawer.classList.contains('hidden')) openPassportView(passportBtn);
+        else closePassportView();
+      });
+      [document.getElementById('backFromPassportBtn'), document.getElementById('closePassportDrawerBtn')].forEach(el => {
+        if (el) el.addEventListener('click', closePassportView);
+      });
+
+      document.getElementById('quickAntipodeBtn')?.addEventListener('click', () => {
+        if (!state.selectedId) state.selectedId = 'jp';
+        state.mainMode = 'globe';
+        state.antipodeMode = !state.antipodeMode;
+        updateAll({ shouldFly: true });
+      });
+
+      syncPassportBadge();
+
       [openSupportBtn, headerSupportBtn, document.getElementById('footerSupportBtn')].forEach(el => {
         if (el) el.addEventListener('click', openSupportView);
       });
@@ -2615,6 +3131,7 @@
 
       loadCountryShapes()
         .then(() => {
+          renderViewerMode(getFilteredItems(), { shouldFly: false });
           renderDetailPanel();
           if (quiz50Ctrl) quiz50Ctrl.rerenderShape();
           if (window.__renderShapesPage && !document.getElementById('learnShapesPanel').classList.contains('hidden')) window.__renderShapesPage();
@@ -3206,6 +3723,9 @@
           if (!document.getElementById('supportDrawer').classList.contains('hidden') && window.__closeSupportView) {
             window.__closeSupportView();
           }
+          if (!document.getElementById('passportDrawer').classList.contains('hidden') && window.__closePassportView) {
+            window.__closePassportView();
+          }
           if (stage3d) stage3d.resize();
         }
       });
@@ -3504,6 +4024,9 @@
         const anchorCountry = sel ? (sel.category === 'country' ? sel : (state.parentCountryId ? MAP_ITEMS.find(i => i.id === state.parentCountryId) : null)) : null;
         stage3d.updateSelection({
           selectedItem: sel,
+          selectedFeature: sel && sel.category === 'country' && shapesReady() ? findFeatureForItem(sel) : null,
+          originItem: state.originId ? (MAP_ITEMS.find(i => i.id === state.originId) || null) : null,
+          antipodeMode: state.antipodeMode,
           contextAnchorItem: anchorCountry,
           relatedPins: anchorCountry ? findRelatedItemsForCountry(anchorCountry) : [],
           filteredItems: getFilteredItems(),
