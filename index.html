@@ -159,9 +159,35 @@
     .space-viewer { border-color: #3b506b; }
     #viewer3dStage.stage-3d-fullscreen { background: transparent; }
     .space-fullscreen > :is(header, footer),
-    .space-fullscreen :is(#resultsSection, #detailCardShell, #openFlagQuizBtn, #quickAntipodeBtn) {
+    .space-fullscreen :is(#resultsSection, #searchTopBar, #detailCardShell, #openFlagQuizBtn, #quickAntipodeBtn) {
       visibility: hidden;
     }
+    .pin-label[data-collided="1"] { display: none; }
+    .pin-hit-btn { cursor: pointer; }
+    @media (hover: hover) {
+      .pin-hit-btn:hover { z-index: 30 !important; }
+      .pin-hit-btn:hover .pin-label { display: inline-block !important; }
+    }
+    .pin-hit-btn:focus-visible .pin-label { display: inline-block !important; }
+    .search-dd-item.is-kb-active {
+      background-color: #f7fee7;
+      outline: 2px solid rgba(101, 163, 13, 0.35);
+      outline-offset: -2px;
+    }
+    .stage-glass-btn {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #f8fafc;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+    }
+    @media (hover: hover) {
+      .stage-glass-btn:hover {
+        background: rgba(15, 23, 42, 0.94);
+        border-color: rgba(251, 191, 36, 0.55);
+      }
+    }
+    .region-quick-chip { cursor: pointer; }
     #learnDrawer,
     #supportDrawer,
     #passportDrawer { background: rgba(8, 17, 31, 0.42); }
@@ -295,9 +321,9 @@
        ============================================================ -->
   <header class="space-header border-b sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-3">
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
         <!-- Brand (Desktop) -->
-        <button type="button" id="resetHomeLogoBtn" class="hidden lg:flex items-center gap-2 text-left group shrink-0" title="初期状態・最上部に戻る">
+        <button type="button" id="resetHomeLogoBtn" class="hidden lg:flex items-center gap-2 text-left group shrink-0 cursor-pointer" title="初期状態・最上部に戻る">
           <div class="w-8 h-8 rounded-xl bg-lime-700 group-hover:bg-lime-800 text-white flex items-center justify-center shadow-sm transition">
             <i data-lucide="globe-2" class="w-4 h-4" stroke-width="1.75"></i>
           </div>
@@ -307,29 +333,34 @@
           </div>
         </button>
 
+        <!-- Brand Home Reset (Mobile) -->
+        <button type="button" id="resetHomeMobileBtn" aria-label="初期状態・最上部に戻る" title="初期状態へ戻る" class="lg:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-lime-700 active:bg-lime-800 text-white flex items-center justify-center shadow-sm shrink-0 cursor-pointer">
+          <i data-lucide="globe-2" class="w-4 h-4" stroke-width="1.8"></i>
+        </button>
+
         <!-- Primary View Switch: 3D Globe | Flat Desk Panorama -->
-        <div class="flex items-center gap-0.5 sm:gap-1 p-0.5 rounded-lg min-w-0" id="viewModeBtns">
-          <button type="button" class="view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition" data-mode="globe" aria-pressed="true">
-            <i data-lucide="globe-2" class="w-3.5 h-3.5" stroke-width="1.75"></i>
-            <span>3D地球儀</span>
+        <div class="flex items-center gap-0.5 sm:gap-1 p-0.5 rounded-lg shrink-0" id="viewModeBtns">
+          <button type="button" class="view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition cursor-pointer" data-mode="globe" aria-pressed="true">
+            <i data-lucide="globe-2" class="w-3.5 h-3.5 shrink-0" stroke-width="1.75"></i>
+            <span class="sm:hidden">球体</span><span class="hidden sm:inline">3D地球儀</span>
           </button>
-          <button type="button" class="view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold transition" data-mode="desk3d" aria-pressed="false">
-            <i data-lucide="layers" class="w-3.5 h-3.5" stroke-width="1.75"></i>
-            <span class="sm:hidden">平面図</span><span class="hidden sm:inline">3D平面図</span>
+          <button type="button" class="view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold transition cursor-pointer" data-mode="desk3d" aria-pressed="false">
+            <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0" stroke-width="1.75"></i>
+            <span class="sm:hidden">平面</span><span class="hidden sm:inline">3D平面図</span>
           </button>
         </div>
       </div>
 
       <!-- Primary Feature Actions: Learn/Quiz & Passport & Gentle Support -->
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
         <button
           type="button"
           id="toggleLearnDrawerBtn"
           aria-expanded="false"
           aria-controls="learnDrawer"
-          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl border border-lime-300 bg-lime-50 hover:bg-lime-100 text-xs font-bold text-lime-900 transition shrink-0 whitespace-nowrap"
+          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-1.5 rounded-xl border border-lime-300 bg-lime-50 hover:bg-lime-100 text-[11px] sm:text-xs font-bold text-lime-900 transition shrink-0 whitespace-nowrap cursor-pointer"
         >
-          <i data-lucide="graduation-cap" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
+          <i data-lucide="graduation-cap" class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-lime-700 shrink-0" stroke-width="1.75"></i>
           <span class="sm:hidden">学ぶ</span>
           <span class="hidden sm:inline">学ぶ・クイズ</span>
         </button>
@@ -340,11 +371,11 @@
           aria-expanded="false"
           aria-controls="passportDrawer"
           title="探検した国のスタンプ帳・達成率を見る"
-          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl border border-amber-300/90 bg-amber-50 hover:bg-amber-100 text-amber-950 text-xs font-bold transition shrink-0 whitespace-nowrap"
+          class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl border border-amber-300/90 bg-amber-50 hover:bg-amber-100 text-amber-950 text-[11px] sm:text-xs font-bold transition shrink-0 whitespace-nowrap cursor-pointer"
         >
-          <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
+          <i data-lucide="award" class="w-3.5 h-3.5 text-amber-600 shrink-0" stroke-width="2"></i>
           <span class="hidden md:inline">パスポート</span>
-          <span id="passportProgressBadge" class="text-[11px] font-extrabold text-amber-800">1/50</span>
+          <span id="passportProgressBadge" class="text-[11px] font-extrabold text-amber-800 tabular-nums">1/50</span>
         </button>
 
         <button
@@ -352,11 +383,12 @@
           id="openSupportViewBtn"
           aria-expanded="false"
           aria-controls="supportDrawer"
+          aria-label="制作を応援する"
           title="完全無料で公開中・制作を応援する"
-          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl border border-rose-200/90 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition whitespace-nowrap"
+          class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 rounded-xl border border-rose-200/90 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[11px] sm:text-xs font-semibold transition whitespace-nowrap shrink-0 cursor-pointer"
         >
-          <i data-lucide="heart" class="w-3.5 h-3.5 text-rose-500" stroke-width="2"></i>
-          <span>応援</span>
+          <i data-lucide="heart" class="w-3.5 h-3.5 text-rose-500 shrink-0" stroke-width="2"></i>
+          <span class="hidden sm:inline">応援</span>
         </button>
 
         <span id="totalBadge" class="hidden xl:inline-flex items-center whitespace-nowrap text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
@@ -411,7 +443,7 @@
 
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
-              <select id="regionFilter" class="text-xs font-medium bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:border-lime-700 outline-none">
+              <select id="regionFilter" class="text-xs font-medium bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:border-lime-700 outline-none cursor-pointer">
                 <option value="all">地域：すべて</option>
                 <option value="アジア">アジア</option>
                 <option value="ヨーロッパ">ヨーロッパ</option>
@@ -422,18 +454,23 @@
                 <option value="海域">海域</option>
                 <option value="地図の仕組み">地図の仕組み</option>
               </select>
-              <select id="sortSelect" class="text-xs font-medium bg-white border border-slate-300 rounded-lg px-2 py-1 text-slate-700 focus:border-lime-700 outline-none">
-                <option value="relevance">並び順：関連度</option>
-                <option value="grid">グリッド順 (B→W)</option>
-                <option value="timezone">時差順 (西→東)</option>
-                <option value="name">名前順</option>
-              </select>
             </div>
-            <button type="button" id="drawerResetBtn" class="hidden inline-flex items-center gap-1 text-xs text-lime-700 hover:text-lime-900 font-semibold">
+            <button type="button" id="drawerResetBtn" class="hidden inline-flex items-center gap-1 text-xs text-lime-700 hover:text-lime-900 font-semibold cursor-pointer">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5" stroke-width="1.75"></i>
               リセット
             </button>
           </div>
+        </div>
+
+        <!-- Always-visible Full-width Region Quick Chips -->
+        <div id="regionQuickChips" class="pt-2 border-t border-slate-100 flex items-center gap-1 flex-wrap">
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-bold bg-lime-700 text-white transition whitespace-nowrap" data-region="all">全地域</button>
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 transition whitespace-nowrap" data-region="アジア">アジア</button>
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 transition whitespace-nowrap" data-region="ヨーロッパ">ヨーロッパ</button>
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 transition whitespace-nowrap" data-region="アフリカ">アフリカ</button>
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 transition whitespace-nowrap" data-region="北アメリカ">北米</button>
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 transition whitespace-nowrap" data-region="南アメリカ">南米</button>
+          <button type="button" class="region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 transition whitespace-nowrap" data-region="オセアニア">オセアニア</button>
         </div>
       </div>
 
@@ -451,15 +488,24 @@
       </div>
 
       <div class="space-result-meta flex items-center justify-between gap-2">
-        <div class="text-xs flex items-center gap-1.5 flex-wrap">
-          <span id="resultHeading" class="font-semibold text-slate-700">収録スポット一覧</span>
-          <span><strong id="resultCount" class="text-slate-900 font-bold">2710</strong> 件</span>
+        <div class="text-xs flex items-center gap-1.5 flex-wrap min-w-0">
+          <span id="resultHeading" class="font-semibold text-slate-700 truncate">収録スポット一覧</span>
+          <span class="whitespace-nowrap"><strong id="resultCount" class="text-slate-900 font-bold tabular-nums">2710</strong> 件</span>
           <span id="activeFilterLabel" class="text-lime-700 font-semibold"></span>
         </div>
-        <button type="button" id="resetAllBtn" class="hidden inline-flex items-center gap-1 text-xs text-lime-700 hover:text-lime-900 font-semibold shrink-0">
-          <i data-lucide="rotate-ccw" class="w-3 h-3" stroke-width="1.75"></i>
-          リセット
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <select id="sortSelect" aria-label="並び順" class="text-[11px] font-semibold bg-slate-800 border border-slate-600 rounded-lg px-2 py-1 text-slate-100 focus:border-amber-400 outline-none cursor-pointer">
+            <option value="relevance">おすすめ順</option>
+            <option value="distance">近い順</option>
+            <option value="timezone">時差順</option>
+            <option value="grid">グリッド順</option>
+            <option value="name">名前順</option>
+          </select>
+          <button type="button" id="resetAllBtn" class="hidden inline-flex items-center gap-1 text-xs text-lime-700 hover:text-lime-900 font-semibold shrink-0 cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-3 h-3" stroke-width="1.75"></i>
+            リセット
+          </button>
+        </div>
       </div>
 
       <!-- Reverse Lookup Active Banner -->
@@ -474,37 +520,52 @@
       <div id="resultsList" class="space-y-2 lg:max-h-[calc(100vh-205px)] lg:overflow-y-auto thin-scroll pr-1"></div>
     </section>
 
-    <!-- Main Visual Column: Pure 3D Earth + Unified Location & Lesson Card -->
-    <section id="viewerCardWrap" class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-4 order-1 lg:order-2 lg:sticky lg:top-[58px]">
+    <!-- Main Visual Column: Top Instant Search + Pure 3D Earth + Unified Action & Detail Card -->
+    <section id="viewerCardWrap" class="lg:col-span-7 flex flex-col gap-2.5 sm:gap-3 order-1 lg:order-2 lg:sticky lg:top-[58px]">
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <button
-          type="button"
-          id="openFlagQuizBtn"
-          aria-controls="learnDrawer"
-          class="min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-xs sm:text-sm font-bold text-lime-950 text-left transition shadow-xs"
-        >
-          <i data-lucide="flag" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
-          <span class="flex-1 truncate">国旗・国の形クイズ</span>
-          <i data-lucide="arrow-right" class="w-4 h-4 shrink-0 text-lime-700" stroke-width="1.75" aria-hidden="true"></i>
-        </button>
+      <!-- Top Prominent Instant Search & Current Place Bar (Directly above 3D Globe, downward dropdown) -->
+      <div id="searchTopBar" class="relative z-40 bg-white rounded-2xl border border-slate-200/95 shadow-sm p-2 sm:p-2.5">
+        <div id="searchComboBox" class="relative w-full">
+          <div class="flex items-center gap-2 w-full pl-3 pr-1.5 py-1.5 sm:py-2 rounded-xl border border-slate-300 bg-slate-50/90 hover:border-lime-600 focus-within:bg-white focus-within:border-lime-700 focus-within:ring-2 focus-within:ring-lime-200 transition">
+            <i data-lucide="search" id="searchLeadingIcon" class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-lime-700 shrink-0 pointer-events-none" stroke-width="2.2"></i>
+            <span id="searchFlagSlot" class="hidden shrink-0 inline-flex items-center justify-center pointer-events-none"></span>
+            <input
+              id="searchInput"
+              type="text"
+              value="日本"
+              placeholder="国名・都市・海を入力して検索…"
+              aria-label="表示中の国・場所を検索または切り替え"
+              class="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-lg font-bold text-slate-900 leading-tight placeholder:font-normal placeholder:text-sm placeholder:text-slate-400"
+              autocomplete="off"
+            />
+            <span
+              id="activePlaceBadge"
+              class="pointer-events-none cursor-default shrink-0 hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 max-w-[175px] truncate"
+            >国・地域 · アジア</span>
+            <kbd class="hidden md:inline-flex items-center justify-center w-6 h-6 rounded-md bg-white border border-slate-200 text-[11px] font-semibold text-slate-400 pointer-events-none shrink-0" title="/キーで検索">/</kbd>
+            <button
+              type="button"
+              id="clearSearchBtn"
+              aria-label="選択を解除して世界全体表示に戻る"
+              title="選択解除（世界全体へ戻る）"
+              class="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/85 active:bg-slate-300 transition cursor-pointer"
+            >
+              <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
+            </button>
+          </div>
 
-        <button
-          type="button"
-          id="quickAntipodeBtn"
-          aria-pressed="false"
-          class="min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-xs sm:text-sm font-bold text-purple-100 text-left transition shadow-xs"
-        >
-          <i data-lucide="orbit" class="w-4 h-4 shrink-0 text-purple-300" stroke-width="1.75" aria-hidden="true"></i>
-          <span id="quickAntipodeLabel" class="flex-1 truncate">地球の裏側（対蹠点）へワープ</span>
-          <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0 text-amber-300" stroke-width="1.75" aria-hidden="true"></i>
-        </button>
+          <!-- Instant Search Suggestions Dropdown (Natural downward expansion with keyboard nav) -->
+          <div
+            id="searchDropdown"
+            class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden z-50 max-h-[42vh] sm:max-h-[48vh] overflow-y-auto thin-scroll"
+          ></div>
+        </div>
       </div>
 
       <!-- Viewer Card (Globe directly opens at top with balanced glass controls) -->
       <div class="space-viewer rounded-2xl border overflow-hidden">
-        <!-- 3D WebGL Viewport (Balanced Glass Controls: Top-Right Switch | Bottom-Left Rotation | Bottom-Right Fullscreen) -->
-        <div id="viewer3dStage" class="relative w-full h-[356px] sm:h-[470px] lg:h-[495px] overflow-hidden select-none">
+        <!-- 3D WebGL Viewport (Balanced Glass Controls + Right Zoom Cluster + Bottom Hover Coordinates) -->
+        <div id="viewer3dStage" class="relative w-full h-[360px] sm:h-[472px] lg:h-[504px] overflow-hidden select-none">
           <div id="stageViewport" class="relative w-full h-full touch-none">
             <canvas id="main3dCanvas" aria-label="インタラクティブ4K 3D世界地図"></canvas>
             <div id="stagePinLayer" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
@@ -514,21 +575,21 @@
             ></div>
           </div>
 
-          <!-- Top-Left: Crisp Selected Place Name Only (High-contrast Yellow Pill matching 4 Corners) -->
-          <div class="absolute top-3 left-3 z-20 pointer-events-none max-w-[52%]">
+          <!-- Top-Left: Crisp Selected Place Flag/Dot & Name (Route badge when custom origin active) -->
+          <div class="absolute top-3 left-3 z-20 pointer-events-none max-w-[62%]">
             <div
               id="stage3dHud"
-              class="inline-flex items-center h-9 px-3.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-yellow-400/50 text-xs sm:text-sm font-bold text-yellow-300 shadow-lg truncate max-w-full"
+              class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/82 backdrop-blur-md border border-amber-300/55 text-xs sm:text-sm font-bold text-amber-200 shadow-lg truncate max-w-full"
             >日本</div>
           </div>
 
-          <!-- Top-Right: Unified Segmented Map/Satellite Glass Pill (No duplicate exit button in fullscreen) -->
+          <!-- Top-Right: Unified Segmented Map/Satellite Glass Pill -->
           <div class="absolute top-3 right-3 z-20 pointer-events-none">
             <button
               type="button"
               id="toggleTexStyleBtn" disabled
               aria-label="地図と衛星写真を切り替え"
-              class="pointer-events-auto inline-flex items-center p-0.5 rounded-full bg-slate-900/75 backdrop-blur-md border border-white/20 text-[11px] shadow-lg transition"
+              class="pointer-events-auto cursor-pointer inline-flex items-center p-0.5 rounded-full bg-slate-900/78 backdrop-blur-md border border-white/22 text-[11px] shadow-lg transition"
               title="地図と衛星写真を切替"
             >
               <span id="texSegVector" class="px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold transition">地図</span>
@@ -537,13 +598,50 @@
             </button>
           </div>
 
+          <!-- Right-Middle: Vertical Glass Zoom & View Reset Cluster (Easy 1-tap PC/Mobile control) -->
+          <div id="stageZoomCluster" class="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex flex-col gap-1.5 pointer-events-auto">
+            <button
+              type="button"
+              id="zoomIn3dBtn"
+              aria-label="拡大"
+              title="拡大 (+)"
+              class="stage-glass-btn w-9 h-9 rounded-full inline-flex items-center justify-center shadow-lg transition"
+            >
+              <i data-lucide="plus" class="w-4 h-4" stroke-width="2.2"></i>
+            </button>
+            <button
+              type="button"
+              id="zoomOut3dBtn"
+              aria-label="縮小"
+              title="縮小 (-)"
+              class="stage-glass-btn w-9 h-9 rounded-full inline-flex items-center justify-center shadow-lg transition"
+            >
+              <i data-lucide="minus" class="w-4 h-4" stroke-width="2.2"></i>
+            </button>
+            <button
+              type="button"
+              id="resetView3dBtn"
+              aria-label="全体表示へ戻す"
+              title="全体・正面リセット"
+              class="stage-glass-btn w-9 h-9 rounded-full inline-flex items-center justify-center shadow-lg transition"
+            >
+              <i data-lucide="scan" class="w-4 h-4 text-amber-300" stroke-width="2"></i>
+            </button>
+          </div>
+
+          <!-- Bottom-Center (Desktop): Live Hover Latitude / Longitude / Country Readout -->
+          <div
+            id="stageHoverHud"
+            class="hidden sm:inline-flex opacity-0 transition-opacity duration-150 absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none items-center gap-1.5 h-8 px-3 rounded-full bg-slate-900/72 border border-white/15 backdrop-blur-md text-[11px] font-medium text-slate-100 tabular-nums whitespace-nowrap shadow-md"
+          ></div>
+
           <!-- Bottom-Left: Matching Frosted Glass Toggle Pill (Rotation / Desk Pan-Tilt) -->
           <div id="stageCornerBL" class="absolute bottom-3 left-3 z-20 flex items-center gap-1.5 pointer-events-none transition-all duration-200">
             <div id="globeOnlyQuickPills" class="pointer-events-auto flex items-center">
               <button
                 type="button"
                 id="toggleSpinBtn"
-                class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+                class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-slate-100 border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
                 title="地球の自動回転をオン/オフ"
               >
                 <span id="spinDot" class="w-2 h-2 rounded-full bg-slate-400 transition-colors"></span>
@@ -555,7 +653,7 @@
               <button
                 type="button"
                 id="toggleDeskRotateBtn"
-                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-slate-100 border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
                 title="スライド移動と傾き回転を切替"
                 aria-pressed="false"
               >
@@ -565,7 +663,7 @@
               <button
                 type="button"
                 id="topDownDeskBtn"
-                class="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-slate-100 border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+                class="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-slate-100 border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
                 title="真上から見る"
               >
                 <i data-lucide="arrow-down-to-dot" class="w-3.5 h-3.5 text-amber-300" stroke-width="1.75"></i>
@@ -580,7 +678,7 @@
               type="button"
               id="fullscreen3dBtn"
               aria-label="全画面表示の切替"
-              class="pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/75 hover:bg-slate-900/90 text-white border border-white/20 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg"
+              class="pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-white border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
             >
               <span id="fullscreenBtnIconWrap" class="inline-flex items-center"><i data-lucide="maximize-2" class="w-3.5 h-3.5" stroke-width="2"></i></span>
               <span id="fullscreenBtnLabel">全画面</span>
@@ -609,7 +707,7 @@
                 type="button"
                 id="closeBottomSheetBtn"
                 aria-label="ボトムシートを閉じる"
-                class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition"
+                class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition cursor-pointer"
               >
                 <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
               </button>
@@ -619,7 +717,7 @@
               <button
                 type="button"
                 id="bsOpenDetailBtn"
-                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition min-h-[34px]"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition min-h-[34px] cursor-pointer"
               >
                 <span>解説・時差を見る</span>
                 <i data-lucide="arrow-down" class="w-3.5 h-3.5" stroke-width="2"></i>
@@ -627,181 +725,169 @@
               <button
                 type="button"
                 id="bsBackCountryBtn"
-                class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition min-h-[34px]"
+                class="hidden shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition min-h-[34px] cursor-pointer"
               ></button>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- Consolidated Search=Name + Learn/Filter Bar + Detail Card (One Cohesive Thumb-Friendly Card) -->
+      <!-- Consolidated Action Toolbar + 4-Metric Bento + True-Size + Detail Card -->
       <div id="detailCardShell" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <div id="locationControlBar" class="relative z-30 p-3 sm:p-5 border-b border-slate-100 space-y-2.5">
-          <!-- Row 1: Unified Active Place Title = Instant Search Box -->
-          <div id="searchComboBox" class="relative w-full">
-            <div class="flex items-center gap-2 w-full pl-3 pr-1.5 py-2 sm:py-2.5 rounded-xl border border-slate-300 bg-slate-50/90 hover:border-lime-600 focus-within:bg-white focus-within:border-lime-700 focus-within:ring-2 focus-within:ring-lime-200 transition">
-              <i data-lucide="search" id="searchLeadingIcon" class="w-4 h-4 sm:w-[18px] sm:h-[18px] text-lime-700 shrink-0 pointer-events-none" stroke-width="2.2"></i>
-              <span id="searchFlagSlot" class="hidden shrink-0 inline-flex items-center justify-center pointer-events-none"></span>
-              <input
-                id="searchInput"
-                type="text"
-                value="日本"
-                placeholder="国名・都市・海を入力して検索…"
-                aria-label="表示中の国・場所を検索または切り替え"
-                class="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-xl font-bold text-slate-900 leading-tight placeholder:font-normal placeholder:text-sm placeholder:text-slate-400"
-                autocomplete="off"
-              />
-              <span
-                id="activePlaceBadge"
-                class="pointer-events-none shrink-0 hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 max-w-[175px] truncate"
-              >国・地域 · アジア</span>
-              <button
-                type="button"
-                id="clearSearchBtn"
-                aria-label="選択を解除して世界全体表示に戻る"
-                title="選択解除（世界全体へ戻る）"
-                class="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-full text-slate-500 hover:text-slate-900 hover:bg-slate-200/85 active:bg-slate-300 transition"
-              >
-                <i data-lucide="x" class="w-4 h-4" stroke-width="2"></i>
-              </button>
-            </div>
+        <div id="locationControlBar" class="relative z-30 p-3 sm:px-5 sm:py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
+          <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+            <button
+              type="button"
+              id="quickAntipodeBtn"
+              aria-pressed="false"
+              class="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-[11px] sm:text-xs font-bold text-amber-200 transition shadow-2xs whitespace-nowrap cursor-pointer"
+            >
+              <i data-lucide="orbit" id="quickAntipodeIcon" class="w-3.5 h-3.5 shrink-0 text-amber-300" stroke-width="1.9" aria-hidden="true"></i>
+              <span id="quickAntipodeLabel" class="truncate">地球の裏側（対蹠点）</span>
+            </button>
 
-            <!-- Instant Search Suggestions Dropdown (Opens upward above virtual keyboard & stage bottom) -->
-            <div
-              id="searchDropdown"
-              class="hidden absolute left-0 right-0 bottom-full mb-2 bg-white rounded-xl border border-slate-200 shadow-2xl overflow-hidden z-50 max-h-[38vh] sm:max-h-[48vh] overflow-y-auto thin-scroll"
-            ></div>
+            <button
+              type="button"
+              id="openFlagQuizBtn"
+              aria-controls="learnDrawer"
+              class="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-[11px] sm:text-xs font-bold text-lime-950 transition whitespace-nowrap cursor-pointer"
+            >
+              <i data-lucide="flag" class="w-3.5 h-3.5 shrink-0 text-lime-700" stroke-width="1.8" aria-hidden="true"></i>
+              <span class="truncate">国旗・形クイズ</span>
+            </button>
           </div>
 
-          <!-- Row 2: Category Meta + Quick Line Toggle + Settings + Legend (Left-to-Right balanced outside view frame) -->
-          <div class="flex items-center justify-between gap-2 relative pt-0.5 flex-wrap">
+          <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:ml-auto relative">
             <span
               id="mobilePlaceMetaChip"
-              class="sm:hidden inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 truncate max-w-[125px]"
+              class="sm:hidden inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 truncate max-w-[140px] cursor-default"
             >国・地域 · アジア</span>
+            <div class="flex items-center gap-1.5">
+            <button
+              type="button"
+              id="toggleGlobeLinesBtn"
+              aria-pressed="true"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-lime-300 bg-lime-50 hover:bg-lime-100 text-[11px] font-semibold text-lime-900 transition whitespace-nowrap cursor-pointer"
+              title="地球儀まわりの枠線・補助線の表示を切り替え"
+            >
+              <span id="globeLinesDot" class="w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0"></span>
+              <span>枠・線</span>
+            </button>
 
-            <div class="flex items-center gap-1.5 ml-auto relative">
-              <button
-                type="button"
-                id="toggleGlobeLinesBtn"
-                aria-pressed="true"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-lime-300 bg-lime-50 hover:bg-lime-100 text-[11px] font-semibold text-lime-900 transition whitespace-nowrap"
-                title="地球儀まわりの枠線・補助線の表示を切り替え"
-              >
-                <span id="globeLinesDot" class="w-1.5 h-1.5 rounded-full bg-lime-600 shrink-0"></span>
-                <span>枠・線</span>
-              </button>
+            <button
+              type="button"
+              id="toggle3dSettingsBtn"
+              aria-expanded="false"
+              aria-controls="settings3dPopover"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap cursor-pointer"
+              title="3D表示設定・線の詳細・GLB読込"
+            >
+              <i data-lucide="settings-2" class="w-3.5 h-3.5 text-slate-500" stroke-width="1.75"></i>
+              <span>設定</span>
+            </button>
 
-              <button
-                type="button"
-                id="toggle3dSettingsBtn"
-                aria-expanded="false"
-                aria-controls="settings3dPopover"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap"
-                title="3D表示設定・線の詳細・GLB読込"
-              >
-                <i data-lucide="settings-2" class="w-3.5 h-3.5 text-slate-500" stroke-width="1.75"></i>
-                <span>設定</span>
-              </button>
+            <button
+              type="button"
+              id="toggleLegendBtn"
+              aria-expanded="false"
+              aria-controls="stageLegendPopover"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap cursor-pointer"
+              title="ピンアイコンの凡例を見る"
+            >
+              <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
+              <span>凡例</span>
+            </button>
 
-              <button
-                type="button"
-                id="toggleLegendBtn"
-                aria-expanded="false"
-                aria-controls="stageLegendPopover"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 hover:border-amber-300 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap"
-                title="ピンアイコンの凡例を見る"
-              >
-                <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
-                <span>凡例</span>
-              </button>
-
-              <!-- Collapsible Pin Legend Popover (Light Editorial Card) -->
-              <div
-                id="stageLegendPopover"
-                class="hidden absolute right-0 top-full mt-2 w-[272px] sm:w-[300px] rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xl text-[11px] text-slate-700 space-y-2.5 z-50"
-              >
-                <div class="font-bold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span class="inline-flex items-center gap-1.5">
-                    <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
-                    <span>ピンの見方・凡例</span>
-                  </span>
-                  <button type="button" id="closeLegendBtn" class="text-slate-400 hover:text-slate-700 p-0.5" aria-label="凡例を閉じる">
-                    <i data-lucide="x" class="w-3.5 h-3.5" stroke-width="2"></i>
-                  </button>
+            <!-- Collapsible Pin Legend Popover (Light Editorial Card) -->
+            <div
+              id="stageLegendPopover"
+              class="hidden absolute right-0 top-full mt-2 w-[272px] sm:w-[300px] rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xl text-[11px] text-slate-700 space-y-2.5 z-50"
+            >
+              <div class="font-bold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-2">
+                <span class="inline-flex items-center gap-1.5">
+                  <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600" stroke-width="2"></i>
+                  <span>ピンの見方・凡例</span>
+                </span>
+                <button type="button" id="closeLegendBtn" class="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer" aria-label="凡例を閉じる">
+                  <i data-lucide="x" class="w-3.5 h-3.5" stroke-width="2"></i>
+                </button>
+              </div>
+              <div id="stageLegendList" class="grid grid-cols-1 gap-1.5"></div>
+              <div class="pt-2 border-t border-slate-100 space-y-1.5 text-[10px] text-slate-600">
+                <div class="flex items-center gap-2">
+                  <span class="inline-block w-5 border-t-2 border-dashed border-amber-500 shrink-0"></span>
+                  <span>選択した国と関連スポットのつながり</span>
                 </div>
-                <div id="stageLegendList" class="grid grid-cols-1 gap-1.5"></div>
-                <div class="pt-2 border-t border-slate-100 space-y-1.5 text-[10px] text-slate-600">
-                  <div class="flex items-center gap-2">
-                    <span class="inline-block w-5 border-t-2 border-dashed border-amber-500 shrink-0"></span>
-                    <span>選択した国と関連スポットのつながり</span>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="inline-block w-5 h-0.5 bg-cyan-500 rounded shrink-0"></span>
-                    <span>日本（東京）からの最短ルート</span>
-                  </div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-block w-5 h-0.5 bg-cyan-500 rounded shrink-0"></span>
+                  <span>出発地からの最短ルート</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="inline-block w-5 h-1 bg-amber-400 rounded shrink-0"></span>
+                  <span>選択中の国の国境ハイライト</span>
                 </div>
               </div>
+            </div>
 
-              <!-- Compact 3D Display Settings Popover (Right next to Legend, keeping all tools accessible) -->
-              <div
-                id="settings3dPopover"
-                class="hidden absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xl text-xs text-slate-700 space-y-3 z-50 text-left"
-              >
-                <div class="font-bold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-2">
-                  <span>3D表示設定</span>
-                  <button type="button" id="close3dSettingsBtn" class="text-slate-400 hover:text-slate-700 p-0.5" aria-label="設定を閉じる">
-                    <i data-lucide="x" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+            <!-- Compact 3D Display Settings Popover -->
+            <div
+              id="settings3dPopover"
+              class="hidden absolute right-0 top-full mt-2 w-64 rounded-2xl bg-white border border-slate-200 p-3.5 shadow-2xl text-xs text-slate-700 space-y-3 z-50 text-left"
+            >
+              <div class="font-bold text-slate-900 flex items-center justify-between border-b border-slate-100 pb-2">
+                <span>3D表示設定</span>
+                <button type="button" id="close3dSettingsBtn" class="text-slate-400 hover:text-slate-700 p-0.5 cursor-pointer" aria-label="設定を閉じる">
+                  <i data-lucide="x" class="w-3.5 h-3.5" stroke-width="1.75"></i>
+                </button>
+              </div>
+
+              <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
+                <span>地球儀まわりの枠線（ジャイロ枠）</span>
+                <input type="checkbox" id="toggleRingsCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
+                <span>ルート線・関連の点線を表示</span>
+                <input type="checkbox" id="toggleOverlayLinesCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
+                <span>星空の動き</span>
+                <input type="checkbox" id="spaceMotionCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
+              </label>
+
+              <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
+                <span>地球儀描画解像度</span>
+                <span id="texResBadge" class="text-emerald-700 font-bold">4096×2048</span>
+              </div>
+
+              <div class="pt-2 border-t border-slate-100 space-y-2">
+                <div class="text-[11px] text-slate-500">制作者向け：カスタム .glb 読込</div>
+                <div class="flex items-center gap-2">
+                  <label
+                    for="glbFileInput"
+                    class="cursor-pointer flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold transition"
+                  >
+                    <i data-lucide="box" class="w-3.5 h-3.5 text-lime-700" stroke-width="1.75"></i>
+                    <span id="glbStatusText">.glb ファイルを選択</span>
+                  </label>
+                  <input id="glbFileInput" type="file" accept=".glb,.gltf" class="hidden" />
+                  <button
+                    type="button"
+                    id="toggleGlbBtn"
+                    class="hidden px-2.5 py-1.5 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-[11px] font-bold transition"
+                  >
+                    切替
                   </button>
                 </div>
-
-                <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
-                  <span>地球儀まわりの枠線（ジャイロ枠）</span>
-                  <input type="checkbox" id="toggleRingsCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
-                </label>
-
-                <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
-                  <span>ルート線・関連の点線を表示</span>
-                  <input type="checkbox" id="toggleOverlayLinesCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
-                </label>
-
-                <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-800 font-medium">
-                  <span>星空の動き</span>
-                  <input type="checkbox" id="spaceMotionCheckbox" checked class="accent-lime-600 w-4 h-4 rounded cursor-pointer" />
-                </label>
-
-                <div class="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
-                  <span>地球儀描画解像度</span>
-                  <span id="texResBadge" class="text-emerald-700 font-bold">4096×2048</span>
-                </div>
-
-                <div class="pt-2 border-t border-slate-100 space-y-2">
-                  <div class="text-[11px] text-slate-500">制作者向け：カスタム .glb 読込</div>
-                  <div class="flex items-center gap-2">
-                    <label
-                      for="glbFileInput"
-                      class="cursor-pointer flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold transition"
-                    >
-                      <i data-lucide="box" class="w-3.5 h-3.5 text-lime-700" stroke-width="1.75"></i>
-                      <span id="glbStatusText">.glb ファイルを選択</span>
-                    </label>
-                    <input id="glbFileInput" type="file" accept=".glb,.gltf" class="hidden" />
-                    <button
-                      type="button"
-                      id="toggleGlbBtn"
-                      class="hidden px-2.5 py-1.5 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-[11px] font-bold transition"
-                    >
-                      切替
-                    </button>
-                  </div>
-                </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
 
-        <!-- Detailed Card: 3-Tier Learning + Timezone Sun + Azimuth -->
-        <div id="detailPanel" class="p-4 sm:p-7 pt-3 sm:pt-4"></div>
+        <!-- Detailed Card: 4-Metric Bento + Related Chips + True-Size + 3-Tier Learning + Timezone Sun + Azimuth -->
+        <div id="detailPanel" class="p-4 sm:p-6 pt-3.5 sm:pt-4"></div>
       </div>
     </section>
   </main>
@@ -1310,8 +1396,10 @@
     import {
       buildTrueSizeOverlayData,
       featureStats,
+      findCountryIdAtLatLon,
       findFeatureForItem,
       formatArea,
+      getCountryEnvelope,
       loadCountryShapes,
       resolveCountryMark,
       shapeSvg,
@@ -1323,6 +1411,8 @@
     import { RecordsStage } from './js/records_3d.js';
 
     const JAPAN_AREA_KM2 = 377975;
+
+    const TRUE_SIZE_PRESETS = ['us', 'au', 'br', 'fr', 'uk', 'in'];
 
     function renderCountryShapeBlock(item) {
       if (!shapesReady() || item.category !== 'country') return '';
@@ -1340,27 +1430,48 @@
           ? `日本の約${ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1)}倍の広さ`
           : `日本の約${(1 / ratio) >= 10 ? Math.round(1 / ratio) : (1 / ratio).toFixed(1)}分の1の広さ`;
 
-      const jpItem = MAP_ITEMS.find(i => i.id === 'jp');
-      const jpFeat = jpItem ? findFeatureForItem(jpItem) : null;
-      const canOverlay = item.id !== 'jp' && Boolean(jpFeat);
+      const isJapan = item.id === 'jp';
+      const compareItem = isJapan
+        ? MAP_ITEMS.find(i => i.id === state.trueSizeCompareId) || MAP_ITEMS.find(i => i.id === 'us')
+        : MAP_ITEMS.find(i => i.id === 'jp');
+      const compareFeat = compareItem ? findFeatureForItem(compareItem) : null;
+      const canOverlay = Boolean(compareFeat);
       let trueSizeHtml = '';
       if (canOverlay && state.trueSizeOpen) {
-        const ts = buildTrueSizeOverlayData(feat, jpFeat, {
-          targetBoxes: c50?.boxes,
+        const baseFeat = isJapan ? compareFeat : feat;
+        const baseBoxes = isJapan ? MAP_ID_TO_C50[compareItem.id]?.boxes : c50?.boxes;
+        const baseName = isJapan ? compareItem.name : item.name;
+        const jpFeatObj = isJapan ? feat : compareFeat;
+        const ts = buildTrueSizeOverlayData(baseFeat, jpFeatObj, {
+          targetBoxes: baseBoxes,
           jpBoxes: MAP_ID_TO_C50.jp?.boxes,
           width: 340,
           height: 224
         });
         if (ts) {
+          const presetRow = isJapan ? `
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-[11px] font-semibold text-slate-500 mr-0.5">比べる国:</span>
+              ${TRUE_SIZE_PRESETS.map(pid => {
+                const pit = MAP_ITEMS.find(x => x.id === pid);
+                if (!pit) return '';
+                const act = pit.id === compareItem.id;
+                return `<button type="button" data-ts-preset="${pid}" class="px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                  act ? 'bg-lime-700 text-white shadow-2xs' : 'bg-slate-100 hover:bg-lime-50 text-slate-700 border border-slate-200'
+                }">${pit.name}</button>`;
+              }).join('')}
+            </div>
+          ` : '';
           trueSizeHtml = `
             <div class="col-span-2 mt-1 rounded-xl bg-white border border-lime-300/90 p-3 space-y-2.5 shadow-2xs">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                   <span class="inline-block w-2.5 h-2.5 rounded-sm bg-rose-500/80 border border-rose-700"></span>
-                  <span>日本（赤）をドラッグ＆回転して実寸比較</span>
+                  <span>日本（赤）を${baseName}（緑）の上でドラッグ＆回転</span>
                 </div>
-                <button type="button" id="resetTrueSizeBtn" class="text-[11px] font-semibold text-lime-800 hover:underline">位置リセット</button>
+                <button type="button" id="resetTrueSizeBtn" class="text-[11px] font-semibold text-lime-800 hover:underline cursor-pointer">位置リセット</button>
               </div>
+              ${presetRow}
               <div id="trueSizeStage" class="true-size-stage relative w-full rounded-lg border border-slate-200 bg-slate-50/70 overflow-hidden cursor-grab active:cursor-grabbing">
                 <svg id="trueSizeSvg" viewBox="0 0 ${ts.width} ${ts.height}" class="w-full h-[200px] sm:h-[224px] block">
                   <path d="${ts.targetPath}" fill="#84cc16" fill-opacity="0.34" stroke="#3f6212" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd" />
@@ -1378,10 +1489,10 @@
               <div class="flex items-center gap-2.5 text-[11px] text-slate-600">
                 <span class="shrink-0 font-semibold">日本を回転:</span>
                 <input id="trueSizeRotSlider" type="range" min="-180" max="180" step="1" value="0" class="flex-1 accent-rose-600 h-1.5 cursor-pointer" />
-                <span id="trueSizeRotVal" class="w-10 text-right font-mono font-bold text-slate-700">0°</span>
+                <span id="trueSizeRotVal" class="w-10 text-right font-mono font-bold text-slate-700 tabular-nums">0°</span>
               </div>
               <p class="text-[10px] text-slate-500 leading-relaxed">
-                メルカトル図法の歪みを除き、両国を全く同じ実寸（km基準）で並べています。${item.name}の最大幅の目安は約${ts.targetSpanKm.toLocaleString()} kmです。
+                メルカトル図法の歪みを除き、両国を全く同じ実寸（km基準）で重ねています。${baseName}の最大幅の目安は約${ts.targetSpanKm.toLocaleString()} kmです。
               </p>
             </div>
           `;
@@ -1389,8 +1500,8 @@
       }
 
       return `
-        <div class="mt-4 sm:mt-5 rounded-xl border border-lime-200 bg-lime-50/60 p-3.5 sm:p-5 grid grid-cols-[124px_1fr] sm:grid-cols-[164px_1fr] gap-3.5 sm:gap-6 items-center text-left">
-          <div class="w-[124px] h-[124px] sm:w-[164px] sm:h-[164px] rounded-xl bg-white border border-lime-200 p-1.5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block shadow-2xs">${svg}</div>
+        <div class="mt-4 rounded-xl border border-lime-200 bg-lime-50/60 p-3.5 sm:p-5 grid grid-cols-[120px_1fr] sm:grid-cols-[156px_1fr] gap-3.5 sm:gap-5 items-center text-left">
+          <div class="w-[120px] h-[120px] sm:w-[156px] sm:h-[156px] rounded-xl bg-white border border-lime-200 p-1.5 flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block shadow-2xs">${svg}</div>
           <div class="min-w-0 flex flex-col justify-center gap-2">
             <div class="flex flex-wrap items-center gap-1.5">
               <span class="text-[11px] font-bold text-lime-900 inline-flex items-center gap-1">
@@ -1402,19 +1513,19 @@
             <div class="flex items-center gap-2.5 flex-wrap">
               ${c50?.flag ? `<div class="w-12 h-8 sm:w-[68px] sm:h-[44px] rounded overflow-hidden border border-slate-200 shadow-xs bg-white shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</div>` : ''}
               <div class="min-w-0">
-                <div class="text-base sm:text-xl font-bold text-slate-900 leading-tight">${formatArea(totalKm2)}</div>
+                <div class="text-base sm:text-xl font-bold text-slate-900 leading-tight tabular-nums">${formatArea(totalKm2)}</div>
               </div>
             </div>
             <div class="text-xs sm:text-[13px] font-medium text-lime-950 leading-snug">${ratioText}</div>
             ${canOverlay ? `
               <div class="pt-0.5">
-                <button type="button" id="toggleTrueSizeBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-2xs ${
+                <button type="button" id="toggleTrueSizeBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-2xs cursor-pointer ${
                   state.trueSizeOpen
                     ? 'bg-rose-600 hover:bg-rose-700 text-white'
                     : 'bg-slate-900 hover:bg-slate-800 text-white'
                 }">
                   <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0" stroke-width="2"></i>
-                  <span>${state.trueSizeOpen ? '実寸重ね比べを閉じる' : '日本と実寸で重ねて比べる'}</span>
+                  <span>${state.trueSizeOpen ? '実寸重ね比べを閉じる' : (isJapan ? '世界の国と実寸で重ねて比べる' : '日本と実寸で重ねて比べる')}</span>
                 </button>
               </div>
             ` : ''}
@@ -1478,6 +1589,8 @@
       originId: null, // null = Tokyo default, or MAP_ITEMS id for 2-point custom compare
       antipodeMode: false,
       trueSizeOpen: false,
+      trueSizeCompareId: 'us',
+      searchKbIdx: -1,
       parentCountryId: 'jp',
       isBottomSheetOpen: false,
       jstHourOffset: null,
@@ -1549,7 +1662,15 @@
 
     function scoreItem(item, rawQuery) {
       const q = normalizeText(rawQuery);
-      if (!q) return 10;
+      if (!q) {
+        let base = 10;
+        if (item.id === 'jp') base += 90;
+        if (MAP_ID_TO_C50[item.id]) base += 50;
+        if (item.category === 'country' && !item.id.startsWith('x_')) base += 25;
+        else if (!item.id.startsWith('cx_') && !item.id.startsWith('x_')) base += 20;
+        if (item.category === 'city' && !item.id.startsWith('cx_')) base += 5;
+        return base;
+      }
       const tokens = q.split(' ').filter(Boolean);
       const utcStr = formatUtc(lonToUtcOffset(item.lonBand)).toLowerCase();
       const jstDiff = formatJstDiff(lonToUtcOffset(item.lonBand)).toLowerCase();
@@ -1630,8 +1751,17 @@
         return idx === -1 ? 99 : idx;
       };
 
+      const refOriginItem = state.originId ? MAP_ITEMS.find(i => i.id === state.originId) : null;
+      const refOriginGeo = refOriginItem ? resolveItemLatLon(refOriginItem) : { lat: 35.69, lon: 139.69 };
+
       if (state.sortBy === 'relevance') {
         list.sort((a, b) => b._score - a._score || gridOrder(a.grids[0]) - gridOrder(b.grids[0]));
+      } else if (state.sortBy === 'distance') {
+        const distOf = (it) => {
+          const g = resolveItemLatLon(it);
+          return haversineKm(refOriginGeo.lat, refOriginGeo.lon, g.lat, g.lon);
+        };
+        list.sort((a, b) => distOf(a) - distOf(b));
       } else if (state.sortBy === 'grid') {
         list.sort((a, b) => gridOrder(a.grids[0]) - gridOrder(b.grids[0]) || a.name.localeCompare(b.name, 'ja'));
       } else if (state.sortBy === 'timezone') {
@@ -1874,13 +2004,14 @@
       for (const it of MAP_ITEMS) {
         if (!it || it.id === countryItem.id || it.category === 'country') continue;
         if (classifyItemGeometry(it).kind === 'line') continue;
+        const cleanName = it.name.replace(/[（(][^）)]*[）)]/g, '').trim();
         const tags = it.tags || [];
         const exactTagHit = tags.some(t => aliasSet.has(t));
-        const isCapital = capName && (it.name === capName || it.name.includes(capName));
-        if (!exactTagHit && !isCapital) continue;
-
         const g = resolveItemLatLon(it);
         const dist = haversineKm(anchorGeo.lat, anchorGeo.lon, g.lat, g.lon);
+        // Strict capital match so "パリ" never matches "パリキール" (Micronesia) or "リーパリ島" (Italy)
+        const isCapital = Boolean(capName && cleanName === capName && dist < 1800);
+        if (!exactTagHit && !isCapital) continue;
         // Keep overseas islands/territories when explicitly tagged, otherwise stay within reasonable national envelope
         if (dist > 3800 && !isCapital && it.category !== 'island') continue;
 
@@ -2109,15 +2240,18 @@
              ${selected ? `<span class="text-slate-400 truncate ml-2">現在：${selected.name}</span>` : ''}
            </div>`;
 
+      state.searchKbIdx = -1;
       const listHtml = candidates.length
-        ? candidates.map(it => {
+        ? candidates.map((it, idx) => {
             const meta = categoryMeta(it.category);
+            const c50 = it.category === 'country' ? MAP_ID_TO_C50[it.id] : null;
             return `
-              <button type="button" data-pick-id="${it.id}" class="search-dd-item w-full text-left px-3 py-2 hover:bg-lime-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2 transition">
+              <button type="button" data-pick-id="${it.id}" data-dd-idx="${idx}" class="search-dd-item w-full text-left px-3 py-2.5 hover:bg-lime-50 border-b border-slate-100 last:border-b-0 flex items-center justify-between gap-2 transition cursor-pointer">
                 <div class="min-w-0 flex items-center gap-2">
+                  ${c50?.flag ? `<span class="w-5 h-3.5 rounded-[2px] overflow-hidden border border-slate-200 shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</span>` : ''}
                   <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${it.name}</span>
                   <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border shrink-0 ${meta.cls}">${meta.label}</span>
-                  <span class="text-[11px] text-slate-500 shrink-0">${it.region}</span>
+                  <span class="text-[11px] text-slate-500 shrink-0 hidden sm:inline">${it.region}</span>
                 </div>
                 <span class="text-[10px] font-bold text-lime-700 shrink-0">移動 →</span>
               </button>`;
@@ -2248,35 +2382,45 @@
       }
 
       const visibleItems = items.slice(0, state.displayLimit);
+      const listOriginItem = state.originId ? MAP_ITEMS.find(i => i.id === state.originId) : null;
+      const listOriginGeo = listOriginItem ? resolveItemLatLon(listOriginItem) : { lat: 35.69, lon: 139.69 };
+      const listOriginLabel = listOriginItem ? listOriginItem.name : '東京';
       listEl.innerHTML = visibleItems.map(item => {
         const meta = categoryMeta(item.category);
         const active = item.id === state.selectedId;
         const gKind = classifyItemGeometry(item).kind;
         const isBroad = gKind === 'area' || gKind === 'line';
         const dirLabel = item.tokyoDir || '東';
+        const c50 = item.category === 'country' ? MAP_ID_TO_C50[item.id] : null;
+        const itemGeo = resolveItemLatLon(item);
+        const distKm = Math.round(haversineKm(listOriginGeo.lat, listOriginGeo.lon, itemGeo.lat, itemGeo.lon));
+        const utc = lonToUtcOffset(item.lonBand);
+        const jstDiff = utc - 9;
+        const diffShort = jstDiff === 0 ? '時差0' : `時差${jstDiff > 0 ? '+' : ''}${jstDiff}h`;
+        const isOrig = listOriginItem ? item.id === listOriginItem.id : (item.id === 'jp' || item.id === 'tokyo');
         return `
-          <button type="button" data-id="${item.id}" class="result-card w-full text-left bg-white rounded-xl border p-4 transition ${
+          <button type="button" data-id="${item.id}" class="result-card w-full text-left bg-white rounded-xl border p-3.5 transition cursor-pointer ${
             active ? 'result-card-active' : 'border-slate-200'
           }">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-sm font-bold text-slate-900">${item.name}</span>
-                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${meta.cls}">${meta.label}</span>
-                  <span class="text-[11px] text-slate-500">${item.region}</span>
+            <div class="flex items-start justify-between gap-2.5">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${c50?.flag ? `<span class="w-5 h-3.5 rounded-[2px] overflow-hidden border border-slate-200 shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</span>` : ''}
+                  <span class="text-sm font-bold text-slate-900 leading-snug">${item.name}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${meta.cls}">${meta.label}</span>
                 </div>
-                <p class="text-xs text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">${item.summary}</p>
+                <p class="text-[11px] text-slate-600 mt-1 line-clamp-1 leading-relaxed">${item.summary}</p>
               </div>
-              <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-md bg-lime-700 text-white whitespace-nowrap">${item.grid}</span>
+              <span class="shrink-0 text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-lime-700 text-white whitespace-nowrap">${item.grid}</span>
             </div>
-            <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">
-              <span>${formatUtc(lonToUtcOffset(item.lonBand))}</span>
-              <span>${isBroad ? (gKind === 'line' ? '地球の基準線' : '広いエリア') : `東京から <strong class="text-slate-700">${dirLabel}</strong>`}</span>
+            <div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] text-slate-500 tabular-nums">
+              <span>${item.region} · ${diffShort}</span>
+              <span>${isBroad ? (gKind === 'line' ? '地球の基準線' : '広いエリア') : (isOrig ? `${listOriginLabel}（基準）` : `${listOriginLabel}から <strong class="text-slate-700">${dirLabel}</strong> · 約${distKm.toLocaleString()}km`)}</span>
             </div>
           </button>
         `;
       }).join('') + (items.length > state.displayLimit ? `
-        <button type="button" id="loadMoreBtn" class="w-full py-2.5 rounded-xl bg-white hover:bg-lime-50 border border-slate-300 text-xs font-bold text-lime-800 transition">
+        <button type="button" id="loadMoreBtn" class="w-full py-2.5 rounded-xl bg-white hover:bg-lime-50 border border-slate-300 text-xs font-bold text-lime-800 transition cursor-pointer">
           さらに表示（残り ${items.length - state.displayLimit} 件）
         </button>` : '');
 
@@ -2302,12 +2446,13 @@
         const active = btn.dataset.mode === state.mainMode;
         btn.setAttribute('aria-pressed', String(active));
         btn.className = active
-          ? 'view-mode-btn inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
-          : 'view-mode-btn inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          ? 'view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer'
+          : 'view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
       });
 
       const selected = state.selectedId ? (MAP_ITEMS.find(i => i.id === state.selectedId) || items[0] || null) : null;
       const selectedFeature = selected && selected.category === 'country' && shapesReady() ? findFeatureForItem(selected) : null;
+      const selectedEnvelope = selected && selected.category === 'country' && shapesReady() ? getCountryEnvelope(selected) : null;
       const originItem = state.originId ? (MAP_ITEMS.find(i => i.id === state.originId) || null) : null;
       const anchorCountry = selected
         ? (selected.category === 'country'
@@ -2330,9 +2475,14 @@
         const active = Boolean(state.antipodeMode && selected);
         antiBtn.setAttribute('aria-pressed', String(active));
         antiBtn.className = active
-          ? 'min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 border border-purple-300 text-xs sm:text-sm font-bold text-white text-left transition shadow-sm'
-          : 'min-h-11 w-full flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-purple-400/50 text-xs sm:text-sm font-bold text-purple-100 text-left transition shadow-xs';
-        antiLbl.textContent = active ? '対蹠点ワープ中（タップで解除）' : '地球の裏側（対蹠点）へワープ';
+          ? 'inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 border border-amber-300 text-[11px] sm:text-xs font-bold text-slate-950 transition shadow-sm whitespace-nowrap cursor-pointer'
+          : 'inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-[11px] sm:text-xs font-bold text-amber-200 transition shadow-2xs whitespace-nowrap cursor-pointer';
+        const antiIcon = document.getElementById('quickAntipodeIcon') || antiBtn.querySelector('svg');
+        if (antiIcon) {
+          antiIcon.classList.toggle('text-slate-950', active);
+          antiIcon.classList.toggle('text-amber-300', !active);
+        }
+        antiLbl.textContent = active ? '対蹠点ワープ中（解除）' : '地球の裏側（対蹠点）';
       }
 
       if (stage3d) {
@@ -2342,6 +2492,7 @@
         stage3d.updateSelection({
           selectedItem: selected,
           selectedFeature,
+          selectedEnvelope,
           originItem,
           antipodeMode: state.antipodeMode,
           contextAnchorItem: anchorCountry,
@@ -2350,6 +2501,22 @@
           showSubPins,
           shouldFly
         });
+      }
+      // Enrich top-left HUD pill with flag SVG / route badge after stage3d updates its textContent
+      const hudEl = document.getElementById('stage3dHud');
+      if (hudEl) {
+        if (!selected) {
+          hudEl.textContent = '世界全体';
+        } else {
+          const c50 = selected.category === 'country' ? MAP_ID_TO_C50[selected.id] : null;
+          const flagHtml = c50?.flag
+            ? `<span class="w-4 h-3 rounded-[2px] overflow-hidden border border-white/30 shrink-0 [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</span>`
+            : `<span class="w-2 h-2 rounded-full bg-amber-300 shrink-0"></span>`;
+          const routePrefix = originItem && originItem.id !== selected.id
+            ? `<span class="text-slate-300 font-medium">${originItem.name} →</span>`
+            : '';
+          hudEl.innerHTML = `${flagHtml}${routePrefix}<span class="truncate">${selected.name}</span>`;
+        }
       }
       if (state.isBottomSheetOpen && selected) {
         renderPinBottomSheet(selected);
@@ -2458,26 +2625,26 @@
       const antiLatTxt = `${antiGeo.lat >= 0 ? '北緯' : '南緯'} ${Math.abs(antiGeo.lat).toFixed(1)}°`;
       const antiLonTxt = `${antiGeo.lon >= 0 ? '東経' : '西経'} ${Math.abs(antiGeo.lon).toFixed(1)}°`;
       const antipodeCardHtml = (state.antipodeMode && !isBroad) ? `
-        <div class="mt-4 rounded-xl bg-gradient-to-br from-purple-950 via-slate-900 to-indigo-950 border border-purple-400/50 p-4 text-left text-white space-y-2.5 shadow-md">
+        <div class="mt-4 rounded-xl bg-slate-900 border border-amber-400/55 p-4 text-left text-white space-y-2.5 shadow-md">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-purple-200">
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-200">
               <i data-lucide="orbit" class="w-4 h-4 text-amber-300" stroke-width="2"></i>
               <span>${item.name}の「地球の裏側（対蹠点）」</span>
             </div>
-            <button type="button" id="closeAntipodeCardBtn" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold text-white transition">元の場所へ戻る</button>
+            <button type="button" id="closeAntipodeCardBtn" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/22 text-[11px] font-bold text-white transition cursor-pointer">元の場所へ戻る</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-            <div class="rounded-lg bg-white/10 p-2.5 space-y-1">
-              <div class="text-[10px] text-purple-200">地球の中心を貫いた先の座標</div>
-              <div class="font-bold text-amber-300">${antiLatTxt} ・ ${antiLonTxt}</div>
+            <div class="rounded-lg bg-white/8 border border-white/10 p-2.5 space-y-1">
+              <div class="text-[10px] text-amber-200/90">地球の中心を貫いた先の座標</div>
+              <div class="font-bold text-amber-300 tabular-nums">${antiLatTxt} ・ ${antiLonTxt}</div>
               <div class="text-[11px] text-slate-200">距離 約20,000 km ・ 時差 約12時間（昼夜が真逆）</div>
             </div>
-            <div class="rounded-lg bg-white/10 p-2.5 space-y-1">
-              <div class="text-[10px] text-purple-200">最寄りの収録スポット</div>
+            <div class="rounded-lg bg-white/8 border border-white/10 p-2.5 space-y-1">
+              <div class="text-[10px] text-amber-200/90">最寄りの収録スポット</div>
               ${nearestAnti ? `
-                <div class="font-bold text-white">${nearestAnti.name} <span class="text-[11px] font-normal text-purple-200">（約${Math.round(nearestAntiDist).toLocaleString()} km）</span></div>
+                <div class="font-bold text-white">${nearestAnti.name} <span class="text-[11px] font-normal text-slate-300 tabular-nums">（約${Math.round(nearestAntiDist).toLocaleString()} km）</span></div>
                 <div class="pt-0.5">
-                  <button type="button" id="jumpAntipodeNearestBtn" data-target-id="${nearestAnti.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold transition">
+                  <button type="button" id="jumpAntipodeNearestBtn" data-target-id="${nearestAnti.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-bold transition cursor-pointer">
                     <span>${nearestAnti.name}へ移動 →</span>
                   </button>
                 </div>
@@ -2486,6 +2653,56 @@
           </div>
         </div>
       ` : '';
+
+      const bearingDeg = isSameAsOrigin ? 0 : Math.round(initialBearingDeg(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
+      const bentoStripHtml = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3.5 text-left">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 px-3 py-2">
+            <div class="text-[10px] font-semibold text-slate-500 truncate">${customOrigin ? `${originLabel}から` : '東京からの距離'}</div>
+            <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5">${isSameAsOrigin || isBroad ? (isBroad ? '広域エリア' : '基準点') : `約${distKm.toLocaleString()}km`}</div>
+            <div class="text-[10px] text-slate-500 tabular-nums mt-0.5">${isSameAsOrigin || isBroad ? item.region : `飛行機 約${approxHours}時間`}</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 px-3 py-2">
+            <div class="text-[10px] font-semibold text-slate-500">最短方角</div>
+            <div class="text-sm sm:text-base font-extrabold text-emerald-800 leading-tight mt-0.5">${isBroad ? '—' : dynamicDirLabel}</div>
+            <div class="text-[10px] text-slate-500 tabular-nums mt-0.5">${isSameAsOrigin || isBroad ? meta.label : `方位角 ${bearingDeg}°`}</div>
+          </div>
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200/90 px-3 py-2">
+            <div class="text-[10px] font-semibold text-amber-800">現地時刻</div>
+            <div class="text-sm sm:text-base font-extrabold text-slate-900 tabular-nums leading-tight mt-0.5">${localTime.text} <span class="text-[10px] font-bold text-amber-800">${localTime.dayTag}</span></div>
+            <div class="text-[10px] text-amber-900/80 mt-0.5 truncate">${customOrigin ? originDiffTxt : formatJstDiff(utc)}</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/90 px-3 py-2">
+            <div class="text-[10px] font-semibold text-slate-500">座標・グリッド</div>
+            <div class="text-[11px] sm:text-xs font-bold text-slate-900 tabular-nums leading-tight mt-1">${latTxt}</div>
+            <div class="text-[10px] text-slate-600 tabular-nums mt-0.5">${lonTxt} · ${item.grid}</div>
+          </div>
+        </div>
+      `;
+
+      // Related spot chips for quick hopping inside a country (or back chip to parent country)
+      const relSpots = item.category === 'country' ? findRelatedItemsForCountry(item, 6) : [];
+      const parentCountryObj = item.category !== 'country' && state.parentCountryId
+        ? MAP_ITEMS.find(x => x.id === state.parentCountryId)
+        : null;
+      const relatedChipsHtml = relSpots.length > 0 ? `
+        <div class="mt-3 flex flex-wrap items-center gap-1.5 text-left">
+          <span class="text-[10px] font-semibold text-slate-500 mr-0.5 shrink-0">主なスポット:</span>
+          ${relSpots.map(rs => {
+            const rm = classifyPinRole(rs);
+            return `<button type="button" data-related-jump="${rs.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white hover:bg-lime-50 border border-slate-200 hover:border-lime-500 text-[11px] font-semibold text-slate-800 transition cursor-pointer">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background:${rm.bg}"></span>
+              <span>${rs.name}</span>
+            </button>`;
+          }).join('')}
+        </div>
+      ` : (parentCountryObj ? `
+        <div class="mt-3 flex items-center gap-1.5 text-left">
+          <button type="button" data-related-jump="${parentCountryObj.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-100 hover:bg-lime-50 border border-slate-200 hover:border-lime-500 text-[11px] font-bold text-slate-800 transition cursor-pointer">
+            <span>← ${parentCountryObj.name}（国全体）に戻る</span>
+          </button>
+        </div>
+      ` : '');
 
       const know = getKnowledgeForItem(item, {
         distKm,
@@ -2496,8 +2713,11 @@
       const activeLearnBody = know[state.learnLevel] || know.kids;
 
       panel.innerHTML = `
-        <div class="pb-3.5 border-b border-slate-100 text-left">
+        ${bentoStripHtml}
+
+        <div class="pb-3 border-b border-slate-100 text-left">
           <p class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${item.summary}</p>
+          ${relatedChipsHtml}
         </div>
 
         ${antipodeCardHtml}
@@ -2667,10 +2887,28 @@
         });
       });
 
-      // True Size Overlay toggle + pointer drag & rotation
+      panel.querySelectorAll('[data-related-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.relatedJump;
+          const target = MAP_ITEMS.find(i => i.id === targetId);
+          if (!target) return;
+          state.selectedId = target.id;
+          state.parentCountryId = target.category === 'country' ? target.id : (item.category === 'country' ? item.id : state.parentCountryId);
+          updateAll({ shouldFly: true });
+          scrollToViewerTop();
+        });
+      });
+
+      // True Size Overlay toggle + Japan preset switcher + pointer drag & rotation
       document.getElementById('toggleTrueSizeBtn')?.addEventListener('click', () => {
         state.trueSizeOpen = !state.trueSizeOpen;
         renderDetailPanel();
+      });
+      panel.querySelectorAll('[data-ts-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.trueSizeCompareId = btn.dataset.tsPreset;
+          renderDetailPanel();
+        });
       });
       const tsSvg = document.getElementById('trueSizeSvg');
       const tsJapan = document.getElementById('trueSizeJapanGroup');
@@ -2772,7 +3010,17 @@
       document.getElementById('regionFilter').value = 'all';
       document.getElementById('sortSelect').value = 'relevance';
       syncCategoryTabUI();
+      syncRegionQuickChipsUI();
       syncSearchBarDisplay();
+    }
+
+    function syncRegionQuickChipsUI() {
+      document.querySelectorAll('.region-quick-chip').forEach(btn => {
+        const active = btn.dataset.region === state.regionFilter;
+        btn.className = active
+          ? 'region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-bold bg-lime-700 text-white transition whitespace-nowrap'
+          : 'region-quick-chip shrink-0 px-2 py-1 rounded-md text-[11px] font-semibold bg-slate-100 hover:bg-lime-50 text-slate-700 transition whitespace-nowrap';
+      });
     }
 
     function syncCategoryTabUI() {
@@ -2819,6 +3067,7 @@
       document.getElementById('totalBadge').textContent = `収録 ${MAP_ITEMS.length} 件`;
       renderLegendList();
 
+      const hoverHud = document.getElementById('stageHoverHud');
       const mainCanvas = document.getElementById('main3dCanvas');
       stage3d = new MainWorldStage3D({
         canvas: mainCanvas,
@@ -2826,6 +3075,25 @@
         pinLayerEl: document.getElementById('stagePinLayer'),
         pinOverlay: document.getElementById('globePinOverlay'),
         hudEl: document.getElementById('stage3dHud'),
+        onHoverGeo: (geo) => {
+          if (!hoverHud) return;
+          if (!geo) {
+            hoverHud.style.opacity = '0';
+            return;
+          }
+          const latS = `${geo.lat >= 0 ? '北緯' : '南緯'} ${Math.abs(geo.lat).toFixed(1)}°`;
+          const lonS = `${geo.lon >= 0 ? '東経' : '西経'} ${Math.abs(geo.lon).toFixed(1)}°`;
+          let cName = '';
+          if (shapesReady()) {
+            const cid = findCountryIdAtLatLon(geo.lat, geo.lon);
+            if (cid) {
+              const cit = MAP_ITEMS.find(x => x.id === cid);
+              if (cit) cName = cit.name;
+            }
+          }
+          hoverHud.textContent = cName ? `${cName} · ${latS} ${lonS}` : `${latS} ${lonS}`;
+          hoverHud.style.opacity = '1';
+        },
         onPinTap: (tappedItem) => {
           if (!tappedItem) return;
           state.selectedId = tappedItem.id;
@@ -2849,13 +3117,23 @@
           state.reversePoint = { sheet, x, y, lat, lon, source: '3d' };
           state.activeThemeId = null;
           const nearby = getFilteredItems();
-          if (nearby.length > 0) {
-            state.selectedId = nearby[0].id;
-            state.parentCountryId = nearby[0].category === 'country' ? nearby[0].id : null;
+          // Use exact point-in-polygon lookup so tapping inside a country always selects that country when no spot is within 250km
+          const hitCountryId = shapesReady() ? findCountryIdAtLatLon(lat, lon) : null;
+          const hitCountry = hitCountryId ? MAP_ITEMS.find(i => i.id === hitCountryId) : null;
+          let picked = nearby[0] || null;
+          if (hitCountry) {
+            const nearestDist = picked && typeof picked._dist === 'number' ? picked._dist : Infinity;
+            if (nearestDist > 250) {
+              picked = hitCountry;
+            }
+          }
+          if (picked) {
+            state.selectedId = picked.id;
+            state.parentCountryId = picked.category === 'country' ? picked.id : (hitCountry ? hitCountry.id : null);
             state.isBottomSheetOpen = true;
           }
           updateAll({ shouldFly: false });
-          if (nearby.length > 0) renderPinBottomSheet(nearby[0]);
+          if (picked) renderPinBottomSheet(picked);
         },
         onStatus: (msg) => {
           document.getElementById('glbStatusText').textContent = msg;
@@ -3108,8 +3386,10 @@
         state.category = 'all';
         state.regionFilter = 'all';
         state.gridFilter = 'ALL';
+        document.getElementById('regionFilter').value = 'all';
         document.getElementById('searchDropdown').classList.add('hidden');
         syncCategoryTabUI();
+        syncRegionQuickChipsUI();
         state.selectedId = mapId;
         const picked = MAP_ITEMS.find(i => i.id === mapId);
         state.parentCountryId = picked?.category === 'country' ? picked.id : null;
@@ -3610,11 +3890,27 @@
       });
 
       searchInput.addEventListener('keydown', (e) => {
+        const ddItems = Array.from(searchDropdown.querySelectorAll('[data-pick-id]'));
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          if (!ddItems.length || searchDropdown.classList.contains('hidden')) return;
+          e.preventDefault();
+          const delta = e.key === 'ArrowDown' ? 1 : -1;
+          state.searchKbIdx = state.searchKbIdx < 0
+            ? (delta > 0 ? 0 : ddItems.length - 1)
+            : (state.searchKbIdx + delta + ddItems.length) % ddItems.length;
+          ddItems.forEach((el, idx) => {
+            el.classList.toggle('is-kb-active', idx === state.searchKbIdx);
+          });
+          ddItems[state.searchKbIdx]?.scrollIntoView({ block: 'nearest' });
+          return;
+        }
         if (e.key === 'Enter') {
           e.preventDefault();
-          const firstPick = searchDropdown.querySelector('[data-pick-id]');
-          if (firstPick) {
-            const pickId = firstPick.dataset.pickId;
+          const activePick = (state.searchKbIdx >= 0 && ddItems[state.searchKbIdx])
+            ? ddItems[state.searchKbIdx]
+            : ddItems[0] || null;
+          if (activePick) {
+            const pickId = activePick.dataset.pickId;
             const picked = MAP_ITEMS.find(i => i.id === pickId);
             state.reversePoint = null;
             state.activeThemeId = null;
@@ -3665,6 +3961,7 @@
           state.gridFilter = 'ALL';
           document.getElementById('regionFilter').value = 'all';
           syncCategoryTabUI();
+          syncRegionQuickChipsUI();
           state.selectedId = pickBtn.dataset.pickId;
           state.parentCountryId = picked?.category === 'country' ? picked.id : null;
           closePinBottomSheet();
@@ -3780,7 +4077,28 @@
         state.reversePoint = null;
         state.activeThemeId = null;
         state.regionFilter = e.target.value;
+        syncRegionQuickChipsUI();
         updateAll({ shouldFly: true, prevSelected });
+      });
+      document.getElementById('regionQuickChips')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.region-quick-chip');
+        if (!btn) return;
+        const prevSelected = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.reversePoint = null;
+        state.activeThemeId = null;
+        state.regionFilter = btn.dataset.region;
+        document.getElementById('regionFilter').value = state.regionFilter;
+        syncRegionQuickChipsUI();
+        updateAll({ shouldFly: true, prevSelected });
+      });
+      document.getElementById('zoomIn3dBtn')?.addEventListener('click', () => {
+        if (stage3d) stage3d.zoomByFactor(0.78);
+      });
+      document.getElementById('zoomOut3dBtn')?.addEventListener('click', () => {
+        if (stage3d) stage3d.zoomByFactor(1.28);
+      });
+      document.getElementById('resetView3dBtn')?.addEventListener('click', () => {
+        if (stage3d) stage3d.resetWorldOverview();
       });
       document.getElementById('sortSelect').addEventListener('change', (e) => {
         state.sortBy = e.target.value;
@@ -4025,6 +4343,7 @@
         stage3d.updateSelection({
           selectedItem: sel,
           selectedFeature: sel && sel.category === 'country' && shapesReady() ? findFeatureForItem(sel) : null,
+          selectedEnvelope: sel && sel.category === 'country' && shapesReady() ? getCountryEnvelope(sel) : null,
           originItem: state.originId ? (MAP_ITEMS.find(i => i.id === state.originId) || null) : null,
           antipodeMode: state.antipodeMode,
           contextAnchorItem: anchorCountry,

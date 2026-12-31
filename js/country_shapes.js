@@ -1,6 +1,6 @@
 import { decodeTopoCountries } from './globe_engine.js';
 import { sheetXYToLatLon } from './geo_math.js';
-import { MAP_ID_TO_C50 } from './countries_50.js';
+import { ISO_TO_MAP_ID, MAP_ID_TO_C50 } from './countries_50.js';
 
 const EARTH_R = 6371;
 const ID_TO_TOPO = {
@@ -31,8 +31,12 @@ const ID_TO_TOPO = {
   kn: 'St. Kitts and Nevis', ag: 'Antigua and Barb.', dm: 'Dominica', lc: 'Saint Lucia', vc: 'St. Vin. and Gren.', gd: 'Grenada',
   bb: 'Barbados', tt: 'Trinidad and Tobago', sr: 'Suriname', pw: 'Palau', nr: 'Nauru', ck: 'Cook Is.', nu: 'Niue'
 };
+const TOPO_TO_ID = Object.fromEntries(
+  Object.entries(ID_TO_TOPO).map(([id, name]) => [name, id])
+);
 let FEATURES = [];
 const cache = new Map();
+const envCache = new Map();
 
 export async function loadCountryShapes() {
   const topo = await fetch('./assets/countries-50m.json').then((r) => r.json());
@@ -113,6 +117,96 @@ export function findFeatureForItem(item) {
   }
   cache.set(item.id, found);
   return found;
+}
+
+/**
+ * Point-in-polygon reverse lookup returning the MAP_ITEMS country id at (lat, lon).
+ * Uses bounding-box pre-check and hole-aware ray casting with +/-360 antimeridian shifts.
+ */
+export function findCountryIdAtLatLon(lat, lon) {
+  if (!shapesReady() || typeof lat !== 'number' || typeof lon !== 'number') return null;
+  for (let i = 0; i < FEATURES.length; i++) {
+    const feat = FEATURES[i];
+    const polys = feat.polygons;
+    for (let p = 0; p < polys.length; p++) {
+      const rings = polys[p];
+      const outer = rings[0];
+      if (!outer || !outer.pts) continue;
+      for (let s = 0; s < 3; s++) {
+        const shift = s === 0 ? 0 : s === 1 ? 360 : -360;
+        const lo = lon + shift;
+        if (lo < outer.minLon || lo > outer.maxLon) continue;
+        let minLat = 90;
+        let maxLat = -90;
+        for (let k = 0; k < outer.pts.length; k++) {
+          const py = outer.pts[k][1];
+          if (py < minLat) minLat = py;
+          if (py > maxLat) maxLat = py;
+        }
+        if (lat < minLat || lat > maxLat) continue;
+        if (!pointInRing(lo, lat, outer.pts)) continue;
+        let inHole = false;
+        for (let h = 1; h < rings.length; h++) {
+          if (pointInRing(lo, lat, rings[h].pts)) {
+            inHole = true;
+            break;
+          }
+        }
+        if (!inHole) {
+          return ISO_TO_MAP_ID[feat.id] || TOPO_TO_ID[feat.name] || null;
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Computes mainland visual center and angular span (cos-lat corrected) for camera framing & labeling.
+ */
+export function getCountryEnvelope(item) {
+  if (!shapesReady() || !item) return null;
+  if (envCache.has(item.id)) return envCache.get(item.id);
+  const feat = findFeatureForItem(item);
+  if (!feat) {
+    envCache.set(item.id, null);
+    return null;
+  }
+  const c50 = MAP_ID_TO_C50[item.id];
+  const { polys } = featureStats(feat);
+  const use = mainPolys(polys, c50?.boxes);
+  if (!use.length) {
+    envCache.set(item.id, null);
+    return null;
+  }
+  const base = use[0].rings[0];
+  const cLonBase = (base.minLon + base.maxLon) / 2;
+  let minLon = Infinity;
+  let maxLon = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  for (const u of use) {
+    const r = u.rings[0];
+    const rc = (r.minLon + r.maxLon) / 2;
+    let shift = 0;
+    while (rc + shift - cLonBase > 180) shift -= 360;
+    while (rc + shift - cLonBase < -180) shift += 360;
+    if (r.minLon + shift < minLon) minLon = r.minLon + shift;
+    if (r.maxLon + shift > maxLon) maxLon = r.maxLon + shift;
+    for (const pt of r.pts) {
+      if (pt[1] < minLat) minLat = pt[1];
+      if (pt[1] > maxLat) maxLat = pt[1];
+    }
+  }
+  let lon = (minLon + maxLon) / 2;
+  lon = ((lon + 180) % 360 + 360) % 360 - 180;
+  const lat = (minLat + maxLat) / 2;
+  const latSpan = Math.max(0.5, maxLat - minLat);
+  const lonSpan = Math.max(0.5, (maxLon - minLon) * Math.max(0.2, Math.cos((lat * Math.PI) / 180)));
+  const spanDeg = Math.max(latSpan, lonSpan);
+  const res = { lat, lon, spanDeg };
+  envCache.set(item.id, res);
+  return res;
 }
 
 export function featureStats(feat) {
