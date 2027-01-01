@@ -1,5 +1,5 @@
-// Service Worker for 世界全図 3D (world-map-3d-v4)
-const CACHE_NAME = 'world-map-3d-v4';
+// Service Worker for 世界全図 3D (world-map-3d-v5)
+const CACHE_NAME = 'world-map-3d-v5';
 const PRECACHE_URLS = [
   './',
   './index.html',

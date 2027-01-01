@@ -118,21 +118,80 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
+export const OFFICIAL_UTC_OFFSETS = {
+  // Fractional zones (30m / 45m)
+  in: 5.5, lk: 5.5, np: 5.75, ir: 3.5, af: 4.5, mm: 6.5,
+  // Asia & Pacific
+  jp: 9, tokyo: 9, osaka: 9, sapporo: 9, fukuoka: 9, kr: 9, kp: 9, pw: 9, tl: 9,
+  cn: 8, beijing: 8, shanghai: 8, tw: 8, ph: 8, my: 8, sg: 8, mn: 8, bn: 8,
+  th: 7, vn: 7, kh: 7, laos: 7, id: 7,
+  bd: 6, bt: 6, kg: 6,
+  pk: 5, uz: 5, tm: 5, tj: 5, kz: 5, mv: 5,
+  ae: 4, om: 4, az: 4, am: 4, ge: 4, mu: 4, sc: 4,
+  // Europe, Middle East & Africa
+  ru: 3, moscow: 3, tr: 3, sa: 3, iq: 3, kw: 3, bh: 3, qa: 3, ye: 3, jo: 3, sy: 3,
+  ke: 3, et: 3, tz: 3, ug: 3, mg: 3, so: 3,
+  gr: 2, fi: 2, ee: 2, lv: 2, lt: 2, ua: 2, md: 2, ro: 2, bg: 2, cy: 2, lb: 2, il: 2,
+  eg: 2, cairo: 2, ly: 2, sd: 2, za: 2, capetown: 2, zm: 2, zw: 2, bw: 2, mz: 2, na: 2, rw: 2,
+  fr: 1, paris: 1, es: 1, de: 1, it: 1, nl: 1, be: 1, lu: 1, ch: 1, at: 1, pl: 1, cz: 1,
+  sk: 1, hu: 1, si: 1, hr: 1, ba: 1, rs: 1, me: 1, mk: 1, al: 1, no: 1, se: 1, dk: 1,
+  mt: 1, mc: 1, ad: 1, li: 1, sm: 1, va: 1, dz: 1, tn: 1, ma: 1, ng: 1, cm: 1, cd: 1,
+  ao: 1, ga: 1, td: 1, ne: 1,
+  uk: 0, london: 0, ie: 0, pt: 0, is: 0, gh: 0, sn: 0, ml: 0, ci: 0, bf: 0, gn: 0,
+  sl: 0, lr: 0, mr: 0, gm: 0, tg: 0,
+  cv: -1, gl: -2,
+  // Americas
+  br: -3, rio: -3, ar: -3, buenos: -3, uy: -3, sr: -3,
+  cl: -4, bo: -4, py: -4, ve: -4, gy: -4, do: -4, tt: -4, bb: -4,
+  ny: -5, pe: -5, co: -5, ec: -5, pa: -5, cu: -5, jm: -5, ht: -5, bs: -5,
+  us: -6, ca: -5, mx: -6, cr: -6, gt: -6, hn: -6, sv: -6, ni: -6, bz: -6,
+  sf: -8, la: -8, alaska: -9, hawaii: -10,
+  // Oceania
+  au: 10, sydney: 10, pg: 10, sb: 11, vu: 11, nz: 12, auckland: 12, fj: 12, mh: 12,
+  nr: 12, ki: 12, to: 13, ws: 13
+};
+
 export function lonToUtcOffset(lon) {
   if (lon === 180) return 12;
   if (lon === -180) return -12;
   return Math.round(lon / 15);
 }
 
+export function resolveItemUtcOffset(item) {
+  if (!item) return 0;
+  if (Object.prototype.hasOwnProperty.call(OFFICIAL_UTC_OFFSETS, item.id)) {
+    return OFFICIAL_UTC_OFFSETS[item.id];
+  }
+  return lonToUtcOffset(item.lonBand);
+}
+
 export function formatUtc(offset) {
-  if (offset === 0) return 'UTC±0';
-  return offset > 0 ? `UTC+${offset}` : `UTC${offset}`;
+  const totalMins = Math.round(offset * 60);
+  if (totalMins === 0) return 'UTC±0';
+  const sign = totalMins > 0 ? '+' : '-';
+  const abs = Math.abs(totalMins);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return m === 0 ? `UTC${sign}${h}` : `UTC${sign}${h}:${String(m).padStart(2, '0')}`;
 }
 
 export function formatJstDiff(offset) {
-  const diff = offset - 9;
-  if (diff === 0) return '日本と同じ (0時間)';
-  return diff > 0 ? `日本より +${diff}時間` : `日本より ${diff}時間`;
+  const diffMins = Math.round((offset - 9) * 60);
+  if (diffMins === 0) return '日本と同じ (0時間)';
+  const sign = diffMins > 0 ? '+' : '-';
+  const abs = Math.abs(diffMins);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  if (m === 0) return `日本より ${sign}${h}時間`;
+  return `日本より ${sign}${h}時間${m}分`;
+}
+
+export function formatShortJstDiff(offset) {
+  const diffMins = Math.round((offset - 9) * 60);
+  if (diffMins === 0) return '時差0';
+  const val = diffMins / 60;
+  const formatted = Number.isInteger(val) ? String(val) : val.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return `時差${val > 0 ? '+' : ''}${formatted}h`;
 }
 
 export function initialBearingDeg(lat1, lon1, lat2, lon2) {

@@ -3,6 +3,7 @@
 import { decodeTopoCountries } from './globe_engine.js';
 import { isGeoSoundEnabled, playGeoSound, setGeoSoundEnabled } from './countries_50.js';
 import { formatArea, shapeSvg } from './country_shapes.js';
+import { drawFromBag, shuffleArray } from './deck_bag.js';
 
 export const PREF_REGIONS = [
   'すべて',
@@ -83,15 +84,6 @@ async function ensurePrefFeatures() {
   return map;
 }
 
-function shuffle(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
   mountEl.innerHTML = '<div class="rounded-2xl bg-white border border-slate-200 p-8 text-center text-xs text-slate-500">47都道府県の地図データを読み込み中…</div>';
   const featMap = await ensurePrefFeatures();
@@ -107,6 +99,8 @@ export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
     deck: [],
     idx: 0,
     score: 0,
+    streak: 0,
+    maxStreak: 0,
     answeredCode: null,
     finished: false
   };
@@ -115,13 +109,15 @@ export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
     return (s || '').trim().toLowerCase();
   }
 
-  function makeQuestion(target, pool, qIndex) {
-    const distractors = shuffle(pool.filter((p) => p.code !== target.code)).slice(0, 3);
-    const fill = distractors.length < 3
-      ? shuffle(PREF_47.filter((p) => p.code !== target.code && !distractors.some((d) => d.code === p.code))).slice(0, 3 - distractors.length)
-      : [];
-    const choices = shuffle([target, ...distractors, ...fill]);
-    const type = st.qMode === 'mix' ? (qIndex % 2 === 0 ? 'shape' : 'cap') : st.qMode;
+  function makeQuestion(target, pool, type) {
+    const sameReg = shuffleArray(pool.filter((p) => p.code !== target.code && p.region === target.region));
+    const otherPool = shuffleArray(pool.filter((p) => p.code !== target.code && p.region !== target.region));
+    const distractors = sameReg.slice(0, 2).concat(otherPool).slice(0, 3);
+    if (distractors.length < 3) {
+      const used = new Set([target.code, ...distractors.map((d) => d.code)]);
+      distractors.push(...shuffleArray(PREF_47.filter((p) => !used.has(p.code))).slice(0, 3 - distractors.length));
+    }
+    const choices = shuffleArray([target, ...distractors]);
     return { target, choices, type };
   }
 
@@ -129,10 +125,16 @@ export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
     const pool = st.qRegion === 'すべて'
       ? PREF_47
       : PREF_47.filter((p) => p.region === st.qRegion);
-    const ordered = shuffle(pool).slice(0, Math.min(10, pool.length));
-    st.deck = ordered.map((p, i) => makeQuestion(p, pool, i));
+    const n = Math.min(10, pool.length);
+    const ordered = drawFromBag(`p47:${st.qRegion}:${st.qMode}`, pool, n, (p) => p.code);
+    const types = st.qMode === 'mix'
+      ? shuffleArray(ordered.map((_, i) => (i % 2 === 0 ? 'shape' : 'cap')))
+      : ordered.map(() => st.qMode);
+    st.deck = ordered.map((p, i) => makeQuestion(p, pool, types[i]));
     st.idx = 0;
     st.score = 0;
+    st.streak = 0;
+    st.maxStreak = 0;
     st.answeredCode = null;
     st.finished = false;
   }
@@ -143,7 +145,7 @@ export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
     return shapeSvg(feat, {
       size,
       fill: '#84cc16',
-      stroke: '#365314',
+      stroke: '#d9f99d',
       mark: { lon: pref.capitalCoord[0], lat: pref.capitalCoord[1] },
       boxes: pref.boxes || null
     });
@@ -282,7 +284,10 @@ export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
             <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-6 space-y-4">
               <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
                 <span>第 ${st.idx + 1} 問 / 全 ${total} 問</span>
-                <span>スコア: ${st.score}</span>
+                <span class="inline-flex items-center gap-2 tabular-nums">
+                  ${st.streak >= 2 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-[10px] font-bold text-amber-200">連続正解 ×${st.streak}</span>` : ''}
+                  <span>スコア: ${st.score}</span>
+                </span>
               </div>
               <p class="text-sm sm:text-base font-bold text-slate-900 text-center">${qTitle}</p>
               ${visual}
@@ -367,7 +372,13 @@ export async function mountPref47Panel({ mountEl, onJumpToCoord }) {
         if (st.answeredCode !== null) return;
         st.answeredCode = b.dataset.code;
         const ok = b.dataset.code === st.deck[st.idx].target.code;
-        if (ok) st.score += 1;
+        if (ok) {
+          st.score += 1;
+          st.streak += 1;
+          if (st.streak > st.maxStreak) st.maxStreak = st.streak;
+        } else {
+          st.streak = 0;
+        }
         playGeoSound(ok ? 'correct' : 'wrong');
         render();
       });

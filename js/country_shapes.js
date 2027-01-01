@@ -312,7 +312,7 @@ export function shapeSvg(feat, { size = 160, fill = '#84cc16', stroke = '#3f6212
       const px = mx * sc + ox;
       const py = my * sc + oy;
       if (px > 2 && px < size - 2 && py > 2 && py < size - 2) {
-        markSvg = `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.2" fill="#e11d48" stroke="#fff" stroke-width="1.5"/>`;
+        markSvg = `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4.4" fill="#fb7185" stroke="#ffffff" stroke-width="1.6"/>`;
       }
     }
   }

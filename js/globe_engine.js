@@ -481,6 +481,7 @@ function drawJapaneseLabels(ctx, mapItems, W, H, darkBg = false) {
 
   // Bounding-box declutter grid with generous breathing room for crisp 4K legibility
   const placedBoxes = [];
+  const paintedIds = new Set();
   const collides = (bx, by, bw, bh) => {
     for (let i = 0; i < placedBoxes.length; i++) {
       const p = placedBoxes[i];
@@ -563,6 +564,7 @@ function drawJapaneseLabels(ctx, mapItems, W, H, darkBg = false) {
 
     if (collides(x, y, bw, bh)) continue;
     placedBoxes.push({ x, y, w: bw, h: bh });
+    paintedIds.add(item.id);
 
     if (item.category === 'city') {
       ctx.beginPath();
@@ -578,6 +580,7 @@ function drawJapaneseLabels(ctx, mapItems, W, H, darkBg = false) {
     ctx.fillText(displayLabel, x, y);
   }
   ctx.restore();
+  return paintedIds;
 }
 
 /**
@@ -669,10 +672,11 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
   vecCleanCanvas.width = 2048;
   vecCleanCanvas.height = 1024;
   vecCleanCanvas.getContext('2d').drawImage(vecCanvas, 0, 0, 2048, 1024);
-  drawJapaneseLabels(vctx, mapItems, targetW, targetH, false);
+  const paintedLabelIds = drawJapaneseLabels(vctx, mapItems, targetW, targetH, false);
 
   const pack = {
     features,
+    paintedLabelIds,
     vector4kMap: mkTex(vecCanvas, true),
     vectorCleanMap: mkTex(vecCleanCanvas, true),
     satellite4kMap: null,
@@ -823,8 +827,11 @@ export class MainWorldStage3D {
     this._pinNodes = new Map();
     this._lodNodes = new Map();
     this.lodCandidates = [];
+    this._rawMapItems = [];
     this._allInteractables = [];
     this.challengeMode = false;
+    this.challengePins = [];
+    this._challengeBadgeEls = [];
     this.solarDeclinationDeg = null;
     this.showSeasonalTerminator = false;
     this.mercatorOverlayCfg = null;
@@ -1202,6 +1209,9 @@ export class MainWorldStage3D {
     }
 
     this._applyGlobeTextureStyle();
+    if (this._rawMapItems.length > 0 && pack.paintedLabelIds) {
+      this.setMapItems(this._rawMapItems, pack.paintedLabelIds);
+    }
   }
 
   setTextureStyle(style) {
@@ -1271,21 +1281,37 @@ export class MainWorldStage3D {
     if (this.mode === 'desk3d') this._rebuildOverlays();
   }
 
-  setMapItems(mapItems) {
+  setMapItems(mapItems, paintedLabelIds = null) {
     if (!Array.isArray(mapItems)) return;
-    const out = [];
+    this._rawMapItems = mapItems;
+    const painted = paintedLabelIds instanceof Set ? paintedLabelIds : (this.textures?.paintedLabelIds || new Set());
+    const tier1 = [];
+    const tier2 = [];
+    const tier3 = [];
+    const pushNode = (arr, item, tier) => {
+      const ll = resolveItemLatLon(item);
+      arr.push({
+        item,
+        tier,
+        surfNorm: latLonToVec3(ll.lat, ll.lon, 1, new THREE.Vector3()).normalize()
+      });
+    };
+
     for (const item of mapItems) {
       if (!item || !item.name || item.category === 'feature') continue;
-      if (item.category === 'country' && item.id.startsWith('x_')) {
-        out.push({ item, tier: 1, surfNorm: latLonToVec3(resolveItemLatLon(item).lat, resolveItemLatLon(item).lon, 1, new THREE.Vector3()).normalize() });
-      } else if (item.category === 'ocean' && !MAJOR_OCEAN_IDS.has(item.id) && (item.id.startsWith('canal_') || /海峡/.test(item.name))) {
-        out.push({ item, tier: 1, surfNorm: latLonToVec3(resolveItemLatLon(item).lat, resolveItemLatLon(item).lon, 1, new THREE.Vector3()).normalize() });
-      } else if ((item.category === 'city' || item.category === 'lake' || item.category === 'landform') && !item.id.startsWith('cx_') && !item.id.startsWith('x_')) {
-        out.push({ item, tier: 2, surfNorm: latLonToVec3(resolveItemLatLon(item).lat, resolveItemLatLon(item).lon, 1, new THREE.Vector3()).normalize() });
+      if (painted.has(item.id)) continue;
+      if (item.category === 'country') {
+        pushNode(tier1, item, 1);
+      } else if (item.category === 'ocean' && !MAJOR_OCEAN_IDS.has(item.id)) {
+        pushNode(tier1, item, 1);
+      } else if ((item.category === 'city' || item.category === 'lake' || item.category === 'island' || item.category === 'landform') && !item.id.startsWith('cx_') && !item.id.startsWith('x_')) {
+        pushNode(tier2, item, 2);
+      } else if ((item.category === 'city' || item.category === 'lake' || item.category === 'island' || item.category === 'landform') && item.id.startsWith('cx_')) {
+        pushNode(tier3, item, 3);
       }
-      if (out.length >= 220) break;
     }
-    this.lodCandidates = out;
+    // Keep countries & unbaked seas first, then core spots, then secondary landmarks capped for smooth FPS
+    this.lodCandidates = tier1.concat(tier2.slice(0, 260), tier3.slice(0, 160)).slice(0, 650);
   }
 
   setChallengeMode(enabled) {
@@ -1300,29 +1326,33 @@ export class MainWorldStage3D {
 
   clearChallengeOverlay() {
     if (this.challengeOverlayGroup) this._clearGroup(this.challengeOverlayGroup);
+    this.challengePins = [];
+    if (this._challengeBadgeEls) {
+      for (const el of this._challengeBadgeEls) el.style.display = 'none';
+    }
   }
 
-  showChallengeResult({ guessLatLon, targetLatLon, targetFeature = null }) {
+  showChallengeResult({ guessLatLon, targetLatLon, targetFeature = null, guessFeature = null, guessLabel = '予想地点', targetLabel = '正解' }) {
     if (this.disposed || !this.challengeOverlayGroup) return;
     this.clearChallengeOverlay();
 
     const addPin = (ll, color, headColor) => {
       const n = latLonToVec3(ll.lat, ll.lon, 1, new THREE.Vector3()).normalize();
       const shaft = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.014, 0.72, 12),
+        new THREE.CylinderGeometry(0.055, 0.014, 0.76, 12),
         new THREE.MeshBasicMaterial({ color })
       );
-      shaft.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.36));
+      shaft.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.38));
       shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
       this.challengeOverlayGroup.add(shaft);
       const orb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.145, 14, 14),
+        new THREE.SphereGeometry(0.155, 14, 14),
         new THREE.MeshBasicMaterial({ color: headColor })
       );
-      orb.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.74));
+      orb.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.78));
       this.challengeOverlayGroup.add(orb);
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.16, 0.28, 32),
+        new THREE.RingGeometry(0.16, 0.30, 32),
         new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
       );
       ring.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.06));
@@ -1347,39 +1377,53 @@ export class MainWorldStage3D {
       const curve = new THREE.CatmullRomCurve3(pts);
       this.challengeOverlayGroup.add(
         new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 40, 0.048, 6, false),
-          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.92 })
+          new THREE.TubeGeometry(curve, 40, 0.052, 6, false),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.94 })
         )
       );
     }
 
-    if (targetFeature && Array.isArray(targetFeature.polygons)) {
-      const bMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95 });
-      const top = targetFeature.polygons
+    const addFeatureOutline = (feat, colorHex, opacity, radius, maxRings) => {
+      if (!feat || !Array.isArray(feat.polygons)) return;
+      const bMat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity });
+      const top = feat.polygons
         .map((rings) => rings[0])
         .filter((r) => r && r.pts && r.pts.length >= 4)
-        .slice(0, 8);
+        .slice(0, maxRings);
       for (const outer of top) {
         const step = outer.pts.length > 120 ? Math.ceil(outer.pts.length / 120) : 1;
         const gPts = [];
         for (let i = 0; i < outer.pts.length; i += step) {
-          gPts.push(latLonToVec3(outer.pts[i][1], outer.pts[i][0], GLOBE_RADIUS + 0.045, new THREE.Vector3()));
+          gPts.push(latLonToVec3(outer.pts[i][1], outer.pts[i][0], GLOBE_RADIUS + 0.048, new THREE.Vector3()));
         }
         if (gPts.length >= 3) {
-          const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gPts, true), Math.min(120, gPts.length * 2), 0.025, 4, true), bMat);
+          const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gPts, true), Math.min(120, gPts.length * 2), radius, 4, true), bMat);
           m.userData.sharedMat = true;
           this.challengeOverlayGroup.add(m);
         }
       }
+    };
+
+    if (guessFeature) addFeatureOutline(guessFeature, 0x38bdf8, 0.78, 0.024, 5);
+    if (targetFeature) {
+      addFeatureOutline(targetFeature, 0x34d399, 0.95, 0.036, 8);
+      addFeatureOutline(targetFeature, 0xfacc15, 0.92, 0.018, 6);
     }
 
-    // Fly camera to midpoint with comfortable distance
+    this.challengePins = [
+      { worldAnchor: tNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.96), surfNorm: tNorm.clone(), label: `正解: ${targetLabel}`, kind: 'target' },
+      { worldAnchor: gNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.96), surfNorm: gNorm.clone(), label: guessLabel, kind: 'guess' }
+    ];
+
+    // Fly camera to midpoint shifted slightly south so pins stay in uncovered viewport center
     const mid = gNorm.clone().add(tNorm);
     if (mid.lengthSq() < 1e-4) mid.copy(tNorm);
     mid.normalize();
-    const dist = clamp(22.0 + ang * 9.0, 22.0, 38.0);
+    const midLL = vec3ToLatLon(mid);
+    const dist = clamp(23.5 + ang * 9.5, 23.5, 39.0);
     this.flyLookAt.set(0, 0, 0);
-    this.flyTargetPos = mid.multiplyScalar(dist);
+    this.flyTargetPos = latLonToVec3(clamp(midLL.lat - 4, -68, 68), midLL.lon, dist, new THREE.Vector3());
+    this._updateScreenLabel();
   }
 
   captureSnapshotCanvas() {
@@ -2652,8 +2696,26 @@ export class MainWorldStage3D {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.dataset.pinId = item.id;
-      btn.className = 'lod-pin-btn pointer-events-auto cursor-pointer absolute top-0 left-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-sky-200/35 shadow-md transition-colors';
-      btn.textContent = item.name.replace(/（[^）]*）/g, '').trim();
+      const dotColor = item.category === 'country'
+        ? '#34d399'
+        : (item.category === 'ocean' || item.category === 'lake')
+          ? '#38bdf8'
+          : item.category === 'city'
+            ? '#fbbf24'
+            : '#a3e635';
+      const borderCls = item.category === 'country'
+        ? 'border-emerald-300/40'
+        : (item.category === 'ocean' || item.category === 'lake')
+          ? 'border-sky-300/40'
+          : 'border-amber-200/35';
+      btn.className = `lod-pin-btn pointer-events-auto cursor-pointer absolute top-0 left-0 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-slate-950/90 hover:bg-slate-800 text-slate-100 border ${borderCls} shadow-md transition-colors`;
+      const dot = document.createElement('span');
+      dot.className = 'w-1.5 h-1.5 rounded-full shrink-0';
+      dot.style.backgroundColor = dotColor;
+      const label = document.createElement('span');
+      label.textContent = item.name.replace(/（[^）]*）/g, '').trim();
+      btn.appendChild(dot);
+      btn.appendChild(label);
       btn.addEventListener('click', (e) => {
         if (e.detail === 0 && this.onPinTap) this.onPinTap(entry.item);
       });
@@ -2662,6 +2724,55 @@ export class MainWorldStage3D {
     }
     entry.item = item;
     return entry;
+  }
+
+  _updateChallengeBadges() {
+    if (!this.pinLayerEl) return;
+    if (!this.challengeMode || !this.challengePins || this.challengePins.length === 0) {
+      if (this._challengeBadgeEls) {
+        for (const el of this._challengeBadgeEls) el.style.display = 'none';
+      }
+      return;
+    }
+    const w = this.canvas.clientWidth;
+    const h = this.canvas.clientHeight;
+    while (this._challengeBadgeEls.length < this.challengePins.length) {
+      const el = document.createElement('div');
+      el.className = 'challenge-pin-badge pointer-events-none absolute top-0 left-0 px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap shadow-xl border z-20';
+      this.pinLayerEl.appendChild(el);
+      this._challengeBadgeEls.push(el);
+    }
+    const placed = [];
+    for (let i = 0; i < this.challengePins.length; i++) {
+      const cp = this.challengePins[i];
+      const el = this._challengeBadgeEls[i];
+      const camDir = this.camera.position.clone().sub(cp.worldAnchor).normalize();
+      if (camDir.dot(cp.surfNorm) < 0.02) {
+        el.style.display = 'none';
+        continue;
+      }
+      const pr = cp.worldAnchor.clone().project(this.camera);
+      if (pr.z > 1) {
+        el.style.display = 'none';
+        continue;
+      }
+      const sx = clamp((pr.x * 0.5 + 0.5) * w, 58, w - 58);
+      const bottomSafe = (w < 640 || sx > w - 430) ? h - 196 : h - 68;
+      let sy = clamp((-pr.y * 0.5 + 0.5) * h - 14, 96, Math.max(122, bottomSafe));
+      if (placed.some((p) => Math.abs(sx - p.sx) < 88 && Math.abs(sy - p.sy) < 24)) {
+        sy = Math.max(96, sy - 26);
+      }
+      placed.push({ sx, sy });
+      el.textContent = cp.label;
+      el.className = cp.kind === 'target'
+        ? 'challenge-pin-badge pointer-events-none absolute top-0 left-0 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap shadow-xl border border-emerald-200/80 bg-rose-600/95 text-white z-20'
+        : 'challenge-pin-badge pointer-events-none absolute top-0 left-0 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-extrabold whitespace-nowrap shadow-xl border border-sky-200/75 bg-slate-950/95 text-sky-200 z-20';
+      el.style.display = 'inline-block';
+      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    }
+    for (let i = this.challengePins.length; i < this._challengeBadgeEls.length; i++) {
+      this._challengeBadgeEls[i].style.display = 'none';
+    }
   }
 
   _updateScreenLabel() {
@@ -2677,8 +2788,10 @@ export class MainWorldStage3D {
           entry.btn.style.display = 'none';
         });
       }
+      this._updateChallengeBadges();
       return;
     }
+    this._updateChallengeBadges();
 
     if (!this.pinLayerEl) {
       if (!this.pinOverlay) return;
@@ -2792,23 +2905,25 @@ export class MainWorldStage3D {
       }
     });
 
-    // Multi-LOD dynamic zoom labels (appear smoothly as user zooms in, zero collision with placedRects)
+    // Multi-LOD dynamic zoom labels (3 tiers covering unbaked countries, seas, core cities & landmarks)
     const activeLodIds = new Set();
     const maxTier = this.mode === 'globe'
-      ? (camDist < 18.2 ? 2 : camDist < 23.0 ? 1 : 0)
-      : (camDist < 13.0 ? 2 : camDist < 18.0 ? 1 : 0);
+      ? (camDist < 14.8 ? 3 : camDist < 18.8 ? 2 : camDist < 23.8 ? 1 : 0)
+      : (camDist < 9.5 ? 3 : camDist < 13.5 ? 2 : camDist < 18.5 ? 1 : 0);
     if (maxTier > 0 && this.lodCandidates.length > 0 && this.pinLayerEl) {
       const w = this.canvas.clientWidth;
       const h = this.canvas.clientHeight;
+      const camPosNorm = this.camera.position.clone().normalize();
       let lodAdded = 0;
-      for (let i = 0; i < this.lodCandidates.length && lodAdded < 18; i++) {
+      for (let i = 0; i < this.lodCandidates.length && lodAdded < 22; i++) {
         const lc = this.lodCandidates[i];
         if (lc.tier > maxTier || activeIds.has(lc.item.id)) continue;
         let worldPt;
         if (this.mode === 'globe') {
+          if (camPosNorm.dot(lc.surfNorm) < 0.34) continue;
           worldPt = lc.surfNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.08);
           const camDir = this.camera.position.clone().sub(worldPt).normalize();
-          if (camDir.dot(lc.surfNorm) < 0.40) continue;
+          if (camDir.dot(lc.surfNorm) < 0.36) continue;
         } else {
           const dp = this._deskCoordsForItem(lc.item);
           worldPt = new THREE.Vector3(dp.x, dp.y + 0.1, dp.z);
@@ -2817,9 +2932,9 @@ export class MainWorldStage3D {
         if (pr.z > 1) continue;
         const sx = (pr.x * 0.5 + 0.5) * w;
         const sy = (-pr.y * 0.5 + 0.5) * h;
-        if (sx < 40 || sx > w - 40 || sy < 44 || sy > h - 44) continue;
+        if (sx < 44 || sx > w - 44 || sy < 44 || sy > h - 44) continue;
         const nm = lc.item.name.replace(/（[^）]*）/g, '').trim();
-        let lw = 16;
+        let lw = 22;
         for (let k = 0; k < nm.length; k++) lw += nm.charCodeAt(k) > 255 ? 10.2 : 6.0;
         const rect = { l: sx - lw / 2 - 4, r: sx + lw / 2 + 4, t: sy - 11, b: sy + 11 };
         if (placedRects.some((r) => rectsOverlap(rect, r))) continue;

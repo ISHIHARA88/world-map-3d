@@ -318,7 +318,7 @@
       color: #d6e4f4 !important;
     }
     :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-slate-500, .text-slate-400) {
-      color: #9fb3c8 !important;
+      color: #b6c8dc !important;
     }
     :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-lime-950, .text-lime-900, .text-lime-800, .text-lime-700) {
       color: #bef264 !important;
@@ -361,9 +361,21 @@
     :is(#resultsSection, #detailCardShell, #learnDrawer) .rec-cat.bg-slate-900,
     :is(#resultsSection, #detailCardShell, #learnDrawer) .q50-mode-btn.bg-slate-900,
     :is(#resultsSection, #detailCardShell, #learnDrawer) .quiz-filter-btn.bg-slate-900,
-    :is(#resultsSection, #detailCardShell, #learnDrawer) .q50-dex-reg.bg-slate-900 {
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .q50-dex-reg.bg-slate-900,
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .p47-reg-btn.bg-slate-900,
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .p47-qmode-btn.bg-slate-900 {
       background-color: #e2ecf8 !important;
       color: #0f172a !important;
+    }
+    #learnDrawer .quiz-choice-correct {
+      background-color: rgba(6, 95, 70, 0.52) !important;
+      border-color: rgba(52, 211, 153, 0.85) !important;
+      color: #ecfdf5 !important;
+    }
+    #learnDrawer .quiz-choice-wrong {
+      background-color: rgba(159, 18, 57, 0.45) !important;
+      border-color: rgba(251, 113, 133, 0.80) !important;
+      color: #fff1f2 !important;
     }
     :is(#detailCardShell, #learnDrawer) .bg-lime-700,
     :is(#resultsSection) .bg-lime-700 {
@@ -438,7 +450,7 @@
       background-color: rgba(241, 246, 253, 0.94) !important;
       color: #0f172a !important;
     }
-    #learnDrawer .learn-subtab.bg-white, #learnDrawer .rec-scope-btn.bg-white, #learnDrawer .quiz-suite-btn.bg-white, #learnDrawer .q50-view-btn.bg-white {
+    #learnDrawer .learn-subtab.bg-white, #learnDrawer .rec-scope-btn.bg-white, #learnDrawer .quiz-suite-btn.bg-white, #learnDrawer .q50-view-btn.bg-white, #learnDrawer .p47-view-btn.bg-white {
       background-color: rgba(241, 246, 253, 0.94) !important;
       color: #0f172a !important;
     }
@@ -854,12 +866,12 @@
           <div class="absolute top-3 left-3 z-20 pointer-events-none max-w-[62%]">
             <div
               id="stage3dHud"
-              class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/82 backdrop-blur-md border border-amber-300/55 text-xs sm:text-sm font-bold text-amber-200 shadow-lg truncate max-w-full"
+              class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-amber-300/55 text-xs sm:text-sm font-bold text-amber-200 shadow-lg truncate max-w-full"
             >日本</div>
           </div>
 
-          <!-- 3D Pinpoint Challenge Game HUD (only visible during active game) -->
-          <div id="geoGameHud" class="hidden absolute top-14 left-3 right-3 z-30 pointer-events-auto"></div>
+          <!-- 3D Pinpoint Challenge Game HUD (only visible during active game; non-blocking overlay) -->
+          <div id="geoGameHud" class="hidden absolute inset-0 z-30 pointer-events-none"></div>
 
           <!-- Top-Right: Unified Segmented Map/Satellite Glass Pill -->
           <div class="absolute top-3 right-3 z-20 pointer-events-none">
@@ -867,7 +879,7 @@
               type="button"
               id="toggleTexStyleBtn" disabled
               aria-label="地図と衛星写真を切り替え"
-              class="pointer-events-auto cursor-pointer inline-flex items-center p-0.5 rounded-full bg-slate-900/78 backdrop-blur-md border border-white/22 text-[11px] shadow-lg transition"
+              class="pointer-events-auto cursor-pointer inline-flex items-center p-0.5 rounded-full bg-slate-900/80 backdrop-blur-md border border-white/25 text-[11px] shadow-lg transition"
               title="地図と衛星写真を切替"
             >
               <span id="texSegVector" class="px-2.5 py-1 rounded-full bg-white text-slate-900 font-bold transition">地図</span>
@@ -910,7 +922,7 @@
           <!-- Bottom-Center (Desktop): Live Hover Latitude / Longitude / Country Readout -->
           <div
             id="stageHoverHud"
-            class="hidden sm:inline-flex opacity-0 transition-opacity duration-150 absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none items-center gap-1.5 h-8 px-3 rounded-full bg-slate-900/72 border border-white/15 backdrop-blur-md text-[11px] font-medium text-slate-100 tabular-nums whitespace-nowrap shadow-md"
+            class="hidden sm:inline-flex opacity-0 transition-opacity duration-150 absolute bottom-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none items-center gap-1.5 h-8 px-3 rounded-full bg-slate-900/80 border border-white/20 backdrop-blur-md text-[11px] font-medium text-slate-100 tabular-nums whitespace-nowrap shadow-md"
           ></div>
 
           <!-- Bottom-Left: Matching Frosted Glass Toggle Pill (Rotation / Desk Pan-Tilt) -->
@@ -919,7 +931,7 @@
               <button
                 type="button"
                 id="toggleSpinBtn"
-                class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-slate-100 border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
+                class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full bg-slate-900/80 hover:bg-slate-900/95 text-slate-100 border border-white/25 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
                 title="地球の自動回転をオン/オフ"
               >
                 <span id="spinDot" class="w-2 h-2 rounded-full bg-slate-400 transition-colors"></span>
@@ -931,7 +943,7 @@
               <button
                 type="button"
                 id="toggleDeskRotateBtn"
-                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-slate-100 border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
+                class="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-slate-900/80 hover:bg-slate-900/95 text-slate-100 border border-white/25 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
                 title="スライド移動と傾き回転を切替"
                 aria-pressed="false"
               >
@@ -941,7 +953,7 @@
               <button
                 type="button"
                 id="topDownDeskBtn"
-                class="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-slate-100 border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
+                class="inline-flex items-center gap-1 h-9 px-3 rounded-full bg-slate-900/80 hover:bg-slate-900/95 text-slate-100 border border-white/25 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
                 title="真上から見る"
               >
                 <i data-lucide="arrow-down-to-dot" class="w-3.5 h-3.5 text-amber-300" stroke-width="1.75"></i>
@@ -956,7 +968,7 @@
               type="button"
               id="fullscreen3dBtn"
               aria-label="全画面表示の切替"
-              class="pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/78 hover:bg-slate-900/92 text-white border border-white/22 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
+              class="pointer-events-auto inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-slate-900/80 hover:bg-slate-900/95 text-white border border-white/25 text-[11px] font-semibold backdrop-blur-md transition whitespace-nowrap shadow-lg cursor-pointer"
             >
               <span id="fullscreenBtnIconWrap" class="inline-flex items-center"><i data-lucide="maximize-2" class="w-3.5 h-3.5" stroke-width="2"></i></span>
               <span id="fullscreenBtnLabel">全画面</span>
@@ -1690,12 +1702,15 @@
       bearingToJaDir,
       clamp,
       formatJstDiff,
+      formatShortJstDiff,
       formatUtc,
       getAntipode,
       haversineKm,
       initialBearingDeg,
-      lonToUtcOffset
+      lonToUtcOffset,
+      resolveItemUtcOffset
     } from './js/geo_math.js';
+    import { drawFromBag, shuffleArray } from './js/deck_bag.js';
     import { MainWorldStage3D, PIN_ROLE_META, buildUltraHDGlobePack, classifyItemGeometry, classifyPinRole, resolveItemLatLon } from './js/globe_engine.js';
     import {
       DISCOVERY_THEMES,
@@ -2016,9 +2031,13 @@
       activeThemeId: null,
       learnLevel: 'kids', // 'kids' | 'student' | 'adult'
       quizLevelFilter: 'all',
+      quizDeck: [],
       quizIndex: 0,
       quizAnsweredIdx: null,
       quizScore: 0,
+      quizStreak: 0,
+      quizMaxStreak: 0,
+      quizFinished: false,
       displayLimit: 60
     };
 
@@ -2105,8 +2124,8 @@
         return base;
       }
       const tokens = q.split(' ').filter(Boolean);
-      const utcStr = formatUtc(lonToUtcOffset(item.lonBand)).toLowerCase();
-      const jstDiff = formatJstDiff(lonToUtcOffset(item.lonBand)).toLowerCase();
+      const utcStr = formatUtc(resolveItemUtcOffset(item)).toLowerCase();
+      const jstDiff = formatJstDiff(resolveItemUtcOffset(item)).toLowerCase();
       const hay = normalizeText([
         item.name,
         item.yomi,
@@ -2198,7 +2217,7 @@
       } else if (state.sortBy === 'grid') {
         list.sort((a, b) => gridOrder(a.grids[0]) - gridOrder(b.grids[0]) || a.name.localeCompare(b.name, 'ja'));
       } else if (state.sortBy === 'timezone') {
-        list.sort((a, b) => lonToUtcOffset(a.lonBand) - lonToUtcOffset(b.lonBand));
+        list.sort((a, b) => resolveItemUtcOffset(a) - resolveItemUtcOffset(b));
       } else if (state.sortBy === 'name') {
         list.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
       }
@@ -2316,33 +2335,93 @@
       return QUIZ_BANK.filter(q => q.level === state.quizLevelFilter);
     }
 
+    function buildWorldQuizDeck() {
+      const pool = getFilteredQuizzes();
+      if (!pool.length) return [];
+      const drawn = drawFromBag(`world3d:${state.quizLevelFilter}`, pool, Math.min(10, pool.length), q => q.id);
+      return drawn.map(q => {
+        const tagged = q.choices.map((ch, i) => ({ ...ch, _isAns: i === q.answerIdx }));
+        const shuffled = shuffleArray(tagged);
+        const newAnsIdx = shuffled.findIndex(c => c._isAns);
+        return {
+          ...q,
+          choices: shuffled.map(({ _isAns, ...rest }) => rest),
+          answerIdx: newAnsIdx >= 0 ? newAnsIdx : 0
+        };
+      });
+    }
+
+    function startWorldQuizDeck() {
+      state.quizDeck = buildWorldQuizDeck();
+      state.quizIndex = 0;
+      state.quizAnsweredIdx = null;
+      state.quizScore = 0;
+      state.quizStreak = 0;
+      state.quizMaxStreak = 0;
+      state.quizFinished = false;
+      renderQuizPanel();
+    }
+
     function renderQuizPanel() {
-      const quizzes = getFilteredQuizzes();
-      if (quizzes.length === 0) return;
-      const idx = state.quizIndex % quizzes.length;
-      const q = quizzes[idx];
+      if (!state.quizDeck.length) {
+        state.quizDeck = buildWorldQuizDeck();
+      }
+      const total = state.quizDeck.length;
+      if (total === 0) return;
+
+      const fb = document.getElementById('quizFeedbackBox');
+      const grid = document.getElementById('quizChoicesGrid');
+      const nextBtn = document.getElementById('nextQuizBtn');
+      const scoreEl = document.getElementById('quizScoreText');
+
+      if (state.quizFinished) {
+        const pct = Math.round((state.quizScore / total) * 100);
+        document.getElementById('quizLevelBadge').textContent = '結果発表';
+        document.getElementById('quizCounterText').textContent = `全${total}問 完了`;
+        document.getElementById('quizQuestionText').textContent = `${state.quizScore} / ${total} 問正解（${pct}%）`;
+        scoreEl.textContent = `最大連続正解: ${state.quizMaxStreak}問`;
+        grid.innerHTML = '';
+        fb.classList.remove('hidden');
+        fb.className = 'rounded-xl p-4 text-xs leading-relaxed bg-emerald-50 border border-emerald-200 text-emerald-950 flex flex-wrap items-center justify-between gap-3';
+        fb.innerHTML = `
+          <span>お疲れさまでした！続けて挑戦すると、まだ出ていない新しい問題から出題されます。</span>
+          <button type="button" id="worldQuizRestartBtn" class="px-4 py-2 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition cursor-pointer whitespace-nowrap">新しい問題で再挑戦</button>
+        `;
+        if (nextBtn) nextBtn.classList.add('hidden');
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (nextBtn) {
+        nextBtn.classList.remove('hidden');
+        const spanEl = nextBtn.querySelector('span');
+        if (spanEl) spanEl.textContent = state.quizIndex + 1 >= total ? '結果を見る' : '次の問題';
+      }
+
+      const idx = Math.min(state.quizIndex, total - 1);
+      const q = state.quizDeck[idx];
 
       document.getElementById('quizLevelBadge').textContent = q.levelLabel;
-      document.getElementById('quizCounterText').textContent = `第${idx + 1}問 / ${quizzes.length}問`;
+      document.getElementById('quizCounterText').textContent = `第${idx + 1}問 / ${total}問`;
       document.getElementById('quizQuestionText').textContent = q.question;
-      document.getElementById('quizScoreText').textContent = `正答数: ${state.quizScore}`;
+      scoreEl.textContent = state.quizStreak >= 2
+        ? `正答数: ${state.quizScore}（連続正解 ×${state.quizStreak}）`
+        : `正答数: ${state.quizScore}`;
 
-      const grid = document.getElementById('quizChoicesGrid');
       grid.innerHTML = q.choices.map((ch, i) => {
-        let cls = 'quiz-choice-btn text-left p-2.5 rounded-lg border text-xs font-semibold transition ';
+        let cls = 'quiz-choice-btn text-left p-2.5 rounded-lg border text-xs font-semibold transition cursor-pointer ';
         if (state.quizAnsweredIdx === null) {
           cls += 'bg-white border-slate-300 hover:border-lime-600 hover:bg-lime-50 text-slate-800';
         } else if (i === q.answerIdx) {
-          cls += 'bg-emerald-50 border-emerald-500 text-emerald-950 ring-1 ring-emerald-500';
+          cls += 'quiz-choice-correct ring-1 ring-emerald-400';
         } else if (i === state.quizAnsweredIdx) {
-          cls += 'bg-rose-50 border-rose-400 text-rose-900';
+          cls += 'quiz-choice-wrong';
         } else {
-          cls += 'bg-white border-slate-200 text-slate-400';
+          cls += 'bg-white border-slate-200 text-slate-400 opacity-65';
         }
         return `<button type="button" data-qchoice="${i}" class="${cls}">${ch.label}</button>`;
       }).join('');
 
-      const fb = document.getElementById('quizFeedbackBox');
       if (state.quizAnsweredIdx !== null) {
         const isCorrect = state.quizAnsweredIdx === q.answerIdx;
         const targetId = q.choices[q.answerIdx].targetId;
@@ -2352,7 +2431,7 @@
           : 'rounded-lg p-3 text-xs leading-relaxed bg-amber-50 border border-amber-200 text-amber-950 space-y-2';
         fb.innerHTML = `
           <div><strong>${isCorrect ? '正解！' : 'おしい！'}</strong> ${q.explanation}</div>
-          ${targetId ? `<div><button type="button" class="world-quiz-jump inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-lime-700 hover:bg-lime-800 text-white text-[11px] font-bold transition" data-jump-id="${targetId}"><i data-lucide="globe-2" class="w-3.5 h-3.5" stroke-width="1.75"></i><span>3D地球儀で確かめる</span></button></div>` : ''}
+          ${targetId ? `<div><button type="button" class="world-quiz-jump inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-lime-700 hover:bg-lime-800 text-white text-[11px] font-bold transition cursor-pointer" data-jump-id="${targetId}"><i data-lucide="globe-2" class="w-3.5 h-3.5" stroke-width="1.75"></i><span>3D地球儀で確かめる</span></button></div>` : ''}
         `;
       } else {
         fb.classList.add('hidden');
@@ -2551,11 +2630,20 @@
       }
 
       const selGeo = resolveItemLatLon(item);
-      const distKm = Math.round(haversineKm(35.69, 139.69, selGeo.lat, selGeo.lon));
-      const localTime = getLocalTimeForOffset(lonToUtcOffset(item.lonBand));
-      const distPart = item.tokyoDir === '中心'
-        ? '日本基準点'
-        : `日本から${item.tokyoDir || '方位'} · 約${distKm.toLocaleString()}km`;
+      const bsOrigItem = state.originId ? MAP_ITEMS.find(i => i.id === state.originId) : null;
+      const bsOrigGeo = bsOrigItem ? resolveItemLatLon(bsOrigItem) : { lat: 35.69, lon: 139.69 };
+      const bsOrigLabel = bsOrigItem ? bsOrigItem.name : '日本';
+      const isBsOrig = bsOrigItem ? item.id === bsOrigItem.id : item.tokyoDir === '中心';
+      const distKm = Math.round(haversineKm(bsOrigGeo.lat, bsOrigGeo.lon, selGeo.lat, selGeo.lon));
+      const bsDir = isBsOrig
+        ? ''
+        : (bsOrigItem
+            ? bearingToJaDir(initialBearingDeg(bsOrigGeo.lat, bsOrigGeo.lon, selGeo.lat, selGeo.lon))
+            : (item.tokyoDir || '方位'));
+      const localTime = getLocalTimeForOffset(resolveItemUtcOffset(item));
+      const distPart = isBsOrig
+        ? (bsOrigItem ? `${bsOrigLabel}（出発点）` : '日本基準点')
+        : `${bsOrigLabel}から${bsDir} · 約${distKm.toLocaleString()}km`;
       if (metaEl) {
         metaEl.textContent = `${distPart} · 現地 ${localTime.text} (${item.region})`;
       }
@@ -2823,14 +2911,17 @@
         const active = item.id === state.selectedId;
         const gKind = classifyItemGeometry(item).kind;
         const isBroad = gKind === 'area' || gKind === 'line';
-        const dirLabel = item.tokyoDir || '東';
         const c50 = item.category === 'country' ? MAP_ID_TO_C50[item.id] : null;
         const itemGeo = resolveItemLatLon(item);
         const distKm = Math.round(haversineKm(listOriginGeo.lat, listOriginGeo.lon, itemGeo.lat, itemGeo.lon));
-        const utc = lonToUtcOffset(item.lonBand);
-        const jstDiff = utc - 9;
-        const diffShort = jstDiff === 0 ? '時差0' : `時差${jstDiff > 0 ? '+' : ''}${jstDiff}h`;
+        const utc = resolveItemUtcOffset(item);
+        const diffShort = formatShortJstDiff(utc);
         const isOrig = listOriginItem ? item.id === listOriginItem.id : (item.id === 'jp' || item.id === 'tokyo');
+        const dirLabel = isOrig
+          ? '出発点'
+          : (listOriginItem || item.tokyoDir === '中心'
+              ? bearingToJaDir(initialBearingDeg(listOriginGeo.lat, listOriginGeo.lon, itemGeo.lat, itemGeo.lon))
+              : (item.tokyoDir || '東'));
         return `
           <button type="button" data-id="${item.id}" class="result-card w-full text-left bg-white rounded-xl border p-3.5 transition cursor-pointer ${
             active ? 'result-card-active' : 'border-slate-200'
@@ -3023,7 +3114,7 @@
       if (!item) return;
 
       const meta = categoryMeta(item.category);
-      const utc = lonToUtcOffset(item.lonBand);
+      const utc = resolveItemUtcOffset(item);
       const localTime = getLocalTimeForOffset(utc);
       const jstTime = getLocalTimeForOffset(9);
       const currentSliderVal = (getBaseJstMinutes() / 60).toFixed(2);
@@ -3043,7 +3134,7 @@
         : (customOrigin
             ? bearingToJaDir(initialBearingDeg(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon))
             : dirLabel);
-      const origUtc = customOrigin ? lonToUtcOffset(customOrigin.lonBand) : 9;
+      const origUtc = customOrigin ? resolveItemUtcOffset(customOrigin) : 9;
       const originTimeDiff = utc - origUtc;
       const originDiffTxt = originTimeDiff === 0
         ? `${originLabel}と同じ時刻`
@@ -3155,7 +3246,7 @@
         originName: originLabel
       });
       const activeLearnBody = know[state.learnLevel] || know.kids;
-      const readingMeta = extractReadingMeta(item, shapesReady() ? getEnglishCountryName(item) : '');
+      const readingMeta = extractReadingMeta(item, getEnglishCountryName(item));
       const curDecl = getCurrentSolarDeclinationDeg();
       const solarInfo = getSolarNoonInfo(selGeo.lat, curDecl);
       const seasonDeclLabel = `赤緯 ${curDecl >= 0 ? '+' : ''}${curDecl.toFixed(1)}°`;
@@ -3702,6 +3793,11 @@
           }
           const latS = `${geo.lat >= 0 ? '北緯' : '南緯'} ${Math.abs(geo.lat).toFixed(1)}°`;
           const lonS = `${geo.lon >= 0 ? '東経' : '西経'} ${Math.abs(geo.lon).toFixed(1)}°`;
+          if (geoChallenge?.isActive() && geoChallenge.getPhase() === 'aim') {
+            hoverHud.textContent = `照準 · ${latS} ${lonS}`;
+            hoverHud.style.opacity = '1';
+            return;
+          }
           let cName = '';
           if (shapesReady()) {
             const cid = findCountryIdAtLatLon(geo.lat, geo.lon);
@@ -4053,6 +4149,10 @@
         findFeatureForItem,
         resolveItemLatLon,
         haversineKm,
+        initialBearingDeg,
+        bearingToJaDir,
+        extractReadingMeta,
+        getEnglishCountryName,
         playSound: playGeoSound,
         getBestScore: () => passport.bestChallengeScore || 0,
         onBestScore: (score) => {
@@ -4060,6 +4160,18 @@
             passport.bestChallengeScore = score;
             savePassport();
           }
+        },
+        onActiveChange: (isActive) => {
+          document.getElementById('stage3dHud')?.classList.toggle('hidden', Boolean(isActive));
+        },
+        onJumpSpot: (spotId) => {
+          const target = MAP_ITEMS.find(i => i.id === spotId);
+          if (!target) return;
+          state.selectedId = target.id;
+          state.parentCountryId = target.category === 'country' ? target.id : null;
+          state.mainMode = 'globe';
+          updateAll({ shouldFly: true });
+          document.getElementById('detailCardShell')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         },
         onExit: () => {
           renderViewerMode(getFilteredItems(), { shouldFly: false });
@@ -4104,11 +4216,11 @@
         const isSame = customOrigin ? customOrigin.id === item.id : (item.id === 'jp' || item.id === 'tokyo');
         const distKm = Math.round(haversineKm(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
         const dirText = isSame ? '出発点' : (customOrigin ? bearingToJaDir(initialBearingDeg(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon)) : (item.tokyoDir || '東'));
-        const utc = lonToUtcOffset(item.lonBand);
+        const utc = resolveItemUtcOffset(item);
         const lt = getLocalTimeForOffset(utc);
         const feat = item.category === 'country' && shapesReady() ? findFeatureForItem(item) : null;
         const areaText = feat ? formatArea(featureStats(feat).totalKm2) : '';
-        const readingMeta = extractReadingMeta(item, shapesReady() ? getEnglishCountryName(item) : '');
+        const readingMeta = extractReadingMeta(item, getEnglishCountryName(item));
         const stageCanvas = stage3d.captureSnapshotCanvas();
         await exportInfographicPng({
           stageCanvas,
@@ -4216,7 +4328,7 @@
           return `
           <button type="button" class="shape-card text-left rounded-2xl bg-white border border-slate-200 hover:border-lime-500 hover:shadow-md p-3.5 flex flex-col gap-2 transition" data-id="${it.id}">
             <div class="relative aspect-square w-full flex items-center justify-center bg-slate-50 rounded-xl">
-              ${shapeSvg(f, { size: 128, mark, boxes: c50?.boxes })}
+              ${shapeSvg(f, { size: 128, mark, boxes: c50?.boxes, stroke: '#d9f99d' })}
               ${c50?.flag ? `<div class="absolute top-2 left-2 w-8 h-[21px] rounded overflow-hidden border border-slate-200 shadow-sm [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${c50.flag}</div>` : ''}
             </div>
             <div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${it.name}</div>
@@ -4525,28 +4637,39 @@
           return;
         }
 
+        const restartBtn = e.target.closest('#worldQuizRestartBtn');
+        if (restartBtn) {
+          startWorldQuizDeck();
+          return;
+        }
+
         const lvlBtn = e.target.closest('.quiz-filter-btn');
         if (lvlBtn) {
           state.quizLevelFilter = lvlBtn.dataset.qlevel;
-          state.quizIndex = 0;
-          state.quizAnsweredIdx = null;
           document.querySelectorAll('.quiz-filter-btn').forEach(b => {
             const act = b.dataset.qlevel === state.quizLevelFilter;
             b.className = act
               ? 'quiz-filter-btn px-2 py-1 rounded text-[11px] font-semibold bg-slate-900 text-white'
               : 'quiz-filter-btn px-2 py-1 rounded text-[11px] font-semibold text-slate-600 hover:bg-slate-200';
           });
-          renderQuizPanel();
+          startWorldQuizDeck();
           return;
         }
 
         const choiceBtn = e.target.closest('.quiz-choice-btn');
-        if (choiceBtn) {
-          const quizzes = getFilteredQuizzes();
-          const q = quizzes[state.quizIndex % quizzes.length];
+        if (choiceBtn && !state.quizFinished) {
+          if (state.quizAnsweredIdx !== null) return;
+          const q = state.quizDeck[state.quizIndex];
+          if (!q) return;
           const chosen = parseInt(choiceBtn.dataset.qchoice, 10);
-          if (state.quizAnsweredIdx === null && chosen === q.answerIdx) {
+          if (chosen === q.answerIdx) {
             state.quizScore += 1;
+            state.quizStreak += 1;
+            if (state.quizStreak > state.quizMaxStreak) state.quizMaxStreak = state.quizStreak;
+            playGeoSound('correct');
+          } else {
+            state.quizStreak = 0;
+            playGeoSound('wrong');
           }
           state.quizAnsweredIdx = chosen;
           renderQuizPanel();
@@ -4560,8 +4683,13 @@
       });
 
       document.getElementById('nextQuizBtn').addEventListener('click', () => {
-        state.quizIndex += 1;
-        state.quizAnsweredIdx = null;
+        if (state.quizIndex + 1 >= state.quizDeck.length) {
+          state.quizFinished = true;
+          playGeoSound('finish');
+        } else {
+          state.quizIndex += 1;
+          state.quizAnsweredIdx = null;
+        }
         renderQuizPanel();
       });
 

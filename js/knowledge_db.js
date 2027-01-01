@@ -640,5 +640,386 @@ export const QUIZ_BANK = [
     ],
     answerIdx: 1,
     explanation: '正解は「中華人民共和国」です！東経120°基準の北京時間（日本との時差-1時間）を国内全土に統一しており、地理的標準時帯と政治的タイムゾーンの乖離を示す有名例です。'
+  },
+  // --- 追加問題：小学生向け (+9 → 計12問) ---
+  {
+    id: 'q10',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '地球の表面の約3分の1を占め、世界中のすべての陸地を合わせた面積よりも大きい海はどれ？',
+    choices: [
+      { label: '太平洋', targetId: 'pacific' },
+      { label: '大西洋', targetId: 'atlantic_l' },
+      { label: 'インド洋', targetId: 'indian' },
+      { label: '北極海', targetId: 'arctic' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「太平洋」です！日本の東に広がる世界最大の海で、面積は約1億6,500万km²もあります。'
+  },
+  {
+    id: 'q11',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: 'アフリカ大陸の北東のはしにあり、世界でもとても長い川（ナイル川）が流れ、ピラミッドでも有名な国は？',
+    choices: [
+      { label: 'モロッコ', targetId: 'ma' },
+      { label: '南アフリカ', targetId: 'za' },
+      { label: 'エジプト', targetId: 'eg' },
+      { label: 'ケニア', targetId: 'ke' }
+    ],
+    answerIdx: 2,
+    explanation: '正解は「エジプト」です！地中海と紅海に面し、ナイル川の恵みによって古代エジプト文明が栄えました。'
+  },
+  {
+    id: 'q12',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '地図で見ると「長ぐつ（ブーツ）」のような形をしていて、ピザやパスタで有名なヨーロッパの国はどれ？',
+    choices: [
+      { label: 'スペイン', targetId: 'es' },
+      { label: 'イタリア', targetId: 'it' },
+      { label: 'フランス', targetId: 'fr' },
+      { label: 'ギリシャ', targetId: 'gr' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「イタリア」です！地中海に細長く突き出た半島が特徴で、首都ローマには古代の遺跡がたくさん残っています。'
+  },
+  {
+    id: 'q13',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '世界でいちばん面積が大きい国で、あまりに広いため国内に11種類もの時間（時差）がある国は？',
+    choices: [
+      { label: 'カナダ', targetId: 'ca' },
+      { label: 'アメリカ合衆国', targetId: 'us' },
+      { label: 'ロシア連邦', targetId: 'ru' },
+      { label: 'オーストラリア', targetId: 'au' }
+    ],
+    answerIdx: 2,
+    explanation: '正解は「ロシア連邦」です！日本の約45倍もの広さがあり、ヨーロッパからアジアの東のはしまで続いています。'
+  },
+  {
+    id: 'q14',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '赤道のまわりに1万7,000以上の島々があつまってできた、アジアでいちばん大きな島国は？',
+    choices: [
+      { label: 'インドネシア', targetId: 'id' },
+      { label: 'フィリピン', targetId: 'ph' },
+      { label: 'スリランカ', targetId: 'lk' },
+      { label: 'タイ', targetId: 'th' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「インドネシア」です！スマトラ島やジャワ島などたくさんの火山島が東西にならんでいます。'
+  },
+  {
+    id: 'q15',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: 'ロシアのシベリアにある、世界でいちばん深い（約1,642m）湖はどれ？',
+    choices: [
+      { label: 'スペリオル湖', targetId: 'lake_superior' },
+      { label: 'バイカル湖', targetId: 'lake_baikal' },
+      { label: 'カスピ海', targetId: 'lake_caspian' },
+      { label: 'チチカカ湖', targetId: 'lake_titicaca' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「バイカル湖」です！東京スカイツリー2本半以上がすっぽり入るほどの深さで、バイカルアザラシがくらしています。'
+  },
+  {
+    id: 'q16',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '地球のてっぺん（北極）のまわりにあり、冬はほとんどが氷におおわれている一番小さな海は？',
+    choices: [
+      { label: '南極海', targetId: 'southern' },
+      { label: '地中海', targetId: 'sea_mediterranean' },
+      { label: '北極海', targetId: 'arctic' },
+      { label: '日本海', targetId: 'sea_japan' }
+    ],
+    answerIdx: 2,
+    explanation: '正解は「北極海」です！ユーラシア大陸と北アメリカ大陸に囲まれていて、海氷がうかぶ海です。'
+  },
+  {
+    id: 'q17',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '日本のすぐ西のおとなりの国で、時計の時刻が日本とぴったり同じ（時差0時間）なのは？',
+    choices: [
+      { label: '韓国（大韓民国）', targetId: 'kr' },
+      { label: '中華人民共和国', targetId: 'cn' },
+      { label: 'ベトナム', targetId: 'vn' },
+      { label: 'フィリピン', targetId: 'ph' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「韓国」です！日本と同じ東経135°を基準にした時刻（UTC+9）を使っているため、時差がありません。'
+  },
+  {
+    id: 'q18',
+    level: 'kids',
+    levelLabel: '小学生向け',
+    question: '北アメリカと南アメリカのあいだを切って、水のエレベーター（閘門）で船を太平洋と大西洋へ通す運河は？',
+    choices: [
+      { label: 'スエズ運河', targetId: 'canal_suez' },
+      { label: 'パナマ運河', targetId: 'canal_panama' },
+      { label: 'ドレーク海峡', targetId: 'drake' },
+      { label: '地中海', targetId: 'sea_mediterranean' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「パナマ運河」です！標高の高いガトゥン湖をとおるため、水門で水位を上げ下げして船をはこびます。'
+  },
+  // --- 追加問題：中高・地理 (+9 → 計12問) ---
+  {
+    id: 'q19',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '地中海と紅海を水平式（閘門なし）で結び、欧州〜アジア間の航海距離を大幅に短縮している運河は？',
+    choices: [
+      { label: 'パナマ運河', targetId: 'canal_panama' },
+      { label: 'スエズ運河', targetId: 'canal_suez' },
+      { label: 'ペルシャ湾', targetId: 'sea_persian' },
+      { label: 'ドレーク海峡', targetId: 'drake' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「スエズ運河」です！1869年開通。アフリカ南端（喜望峰）回りより約7,000〜9,000km短縮します。'
+  },
+  {
+    id: 'q20',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '赤道と経度180°（日付変更線）付近に多数の島が広がり、自国領内で日付が分かれないよう変更線を東へ迂回させた国は？',
+    choices: [
+      { label: 'フィジー', targetId: 'fj' },
+      { label: 'トンガ', targetId: 'to' },
+      { label: 'キリバス', targetId: 'ki' },
+      { label: 'サモア', targetId: 'ws' }
+    ],
+    answerIdx: 2,
+    explanation: '正解は「キリバス」です！太平洋の広大な海域に島が点在し、国際日付変更線が大きく東へ張り出す形で引かれています。'
+  },
+  {
+    id: 'q21',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '日本標準時（JST / UTC+9）の基準となっている東経135°の子午線が通過する日本の代表的な都市・エリアがある県は？',
+    choices: [
+      { label: '東京都', targetId: 'tokyo' },
+      { label: '兵庫県（明石市）', targetId: 'feat_jst_meridian' },
+      { label: '福岡県', targetId: 'fukuoka' },
+      { label: '北海道', targetId: 'sapporo' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「兵庫県（明石市）」です！135°÷15°＝+9時間となり、天文科学館や子午線標が立っています。'
+  },
+  {
+    id: 'q22',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: 'ペルーとボリビアの国境、アンデス山脈の標高約3,812mに位置し、汽船が航行できる湖として世界最高所にある湖は？',
+    choices: [
+      { label: 'チチカカ湖', targetId: 'lake_titicaca' },
+      { label: 'バイカル湖', targetId: 'lake_baikal' },
+      { label: 'スペリオル湖', targetId: 'lake_superior' },
+      { label: 'カスピ海', targetId: 'lake_caspian' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「チチカカ湖」です！熱帯の低緯度にありながら高地のため年平均気温が低く、浮島文化が残ります。'
+  },
+  {
+    id: 'q23',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '夏は南西風・冬は北東風と季節で風向きが逆転する「モンスーン（季節風）」が発達する海洋はどれ？',
+    choices: [
+      { label: '北極海', targetId: 'arctic' },
+      { label: 'インド洋', targetId: 'indian' },
+      { label: '大西洋', targetId: 'atlantic_l' },
+      { label: '南極海', targetId: 'southern' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「インド洋」です！大陸と海洋の比熱差によって季節風が発達し、古来より帆船貿易に利用されました。'
+  },
+  {
+    id: 'q24',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '「海」という名前ながら周囲をすべて陸地に囲まれ、面積約37万km²と世界最大の湖（塩湖）はどれ？',
+    choices: [
+      { label: 'スペリオル湖', targetId: 'lake_superior' },
+      { label: 'カスピ海', targetId: 'lake_caspian' },
+      { label: 'アラル海', targetId: 'lake_aral' },
+      { label: '地中海', targetId: 'sea_mediterranean' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「カスピ海」です！日本とほぼ同じ広さの塩湖で、5か国に囲まれ原油・天然ガスやキャビアで有名です。'
+  },
+  {
+    id: 'q25',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '中央アジアで綿花栽培の過剰な灌漑によって流入河川の水が減少し、20世紀後半に劇的に縮小した湖は？',
+    choices: [
+      { label: 'アラル海', targetId: 'lake_aral' },
+      { label: 'バイカル湖', targetId: 'lake_baikal' },
+      { label: 'カスピ海', targetId: 'lake_caspian' },
+      { label: 'チチカカ湖', targetId: 'lake_titicaca' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「アラル海」です！アムダリヤ川・シルダリヤ川からの大規模取水により面積が10分の1以下に縮小しました。'
+  },
+  {
+    id: 'q26',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '夏は亜熱帯高圧帯で乾燥し、冬は偏西風と低気圧で温暖多雨になるためオリーブやブドウ栽培が盛んな海域周辺は？',
+    choices: [
+      { label: '日本海', targetId: 'sea_japan' },
+      { label: '南シナ海', targetId: 'sea_southchina' },
+      { label: '地中海', targetId: 'sea_mediterranean' },
+      { label: 'ペルシャ湾', targetId: 'sea_persian' }
+    ],
+    answerIdx: 2,
+    explanation: '正解は「地中海」です！これが「地中海性気候（Cs）」の語源となっています。'
+  },
+  {
+    id: 'q27',
+    level: 'student',
+    levelLabel: '中高・地理',
+    question: '南北に23.4°の緯線として引かれ、夏至や冬至に太陽が真上から差し込む熱帯の境界線（北回帰線・南回帰線）の仕組みは？',
+    choices: [
+      { label: '地球の自転軸の傾き（約23.4°）', targetId: 'feat_tropics' },
+      { label: '月の引力による潮汐', targetId: 'feat_equator' },
+      { label: '経度0°の本初子午線', targetId: 'feat_prime_meridian' },
+      { label: '標準時帯15°の境界', targetId: 'feat_clocks' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「地球の自転軸の傾き（約23.4°）」です！季節シミュレーターで夏至・冬至に切り替えると光が当たる緯度の変化が見えます。'
+  },
+  // --- 追加問題：大人・教養 (+9 → 計12問) ---
+  {
+    id: 'q28',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: 'インド全土で採用されており、日本（UTC+9）との時差が「-3時間30分」になる30分刻みの標準時帯は？',
+    choices: [
+      { label: 'UTC+5:30', targetId: 'in' },
+      { label: 'UTC+5', targetId: 'pk' },
+      { label: 'UTC+6', targetId: 'bd' },
+      { label: 'UTC+8', targetId: 'cn' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「UTC+5:30」です！東経82.5°を基準としており、日印間のオンライン会議や市場時間を確認する際に欠かせません。'
+  },
+  {
+    id: 'q29',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '地球温暖化による海氷減少で注目され、東アジア〜欧州間をスエズ運河回りより約40%短縮しうる新航路が通る海は？',
+    choices: [
+      { label: '北極海', targetId: 'arctic' },
+      { label: '南極海', targetId: 'southern' },
+      { label: 'インド洋', targetId: 'indian' },
+      { label: '大西洋（西部）', targetId: 'atlantic_r' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「北極海」です！地球儀を北極側から俯瞰すると、日本と欧州が北極海を挟んで驚くほど近いことがわかります。'
+  },
+  {
+    id: 'q30',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '日本の原油輸入の大半が経由し、出口のホルムズ海峡が世界屈指のエネルギー・チョークポイントとなっている内海は？',
+    choices: [
+      { label: '地中海', targetId: 'sea_mediterranean' },
+      { label: 'ペルシャ湾', targetId: 'sea_persian' },
+      { label: '南シナ海', targetId: 'sea_southchina' },
+      { label: '日本海', targetId: 'sea_japan' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「ペルシャ湾」です！サウジアラビア・UAE・イランなど産油国が囲み、日本のエネルギー価格に直結します。'
+  },
+  {
+    id: 'q31',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '大西洋を挟んで西アフリカのくびれとパズルのように海岸線が噛み合い、大陸移動説の着想となった南米東端の国は？',
+    choices: [
+      { label: 'ペルー', targetId: 'pe' },
+      { label: 'ブラジル', targetId: 'br' },
+      { label: 'チリ', targetId: 'cl' },
+      { label: 'コロンビア', targetId: 'co' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「ブラジル」です！大西洋中央海嶺の両側でプレートが東西へ拡大しているため、3D地球儀で海岸線の相似がよく見えます。'
+  },
+  {
+    id: 'q32',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '地球の自転速度（時速約1,670km）を最大限に活用して燃料効率を高めるため、多くのロケット発射場が近づけられる基準線は？',
+    choices: [
+      { label: '赤道（緯度0°）', targetId: 'feat_equator' },
+      { label: '本初子午線（経度0°）', targetId: 'feat_prime_meridian' },
+      { label: '日付変更線（経度180°）', targetId: 'feat_dateline' },
+      { label: '日本標準時子午線（東経135°）', targetId: 'feat_jst_meridian' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「赤道」です！仏領ギアナのクールー宇宙センターなど、赤道付近は衛星軌道投入に極めて有利な立地です。'
+  },
+  {
+    id: 'q33',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: 'アジアとヨーロッパの境界（ボスポラス・ダーダネルス海峡）を管理し、黒海出口の国際交通と地政学の要を握る国は？',
+    choices: [
+      { label: 'ギリシャ', targetId: 'gr' },
+      { label: 'エジプト', targetId: 'eg' },
+      { label: 'トルコ', targetId: 'tr' },
+      { label: 'イタリア', targetId: 'it' }
+    ],
+    answerIdx: 2,
+    explanation: '正解は「トルコ」です！1890年のエルトゥールル号事件以来の親日国でもあり、東西文明と安全保障の十字路に位置します。'
+  },
+  {
+    id: 'q34',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '海外県・海外領土を南米・太平洋・インド洋など地球各地に持つため、実は「世界で最もタイムゾーン数が多い国」は？',
+    choices: [
+      { label: 'ロシア連邦', targetId: 'ru' },
+      { label: 'フランス', targetId: 'fr' },
+      { label: 'アメリカ合衆国', targetId: 'us' },
+      { label: 'イギリス', targetId: 'uk' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「フランス」です！本土はUTC+1ですが、仏領ギアナやポリネシア等の海外領土を含めると12もの標準時帯にまたがります。'
+  },
+  {
+    id: 'q35',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '東経135°帯の標準時を採用しながら西側（経度0°寄り）の都市と東側（経度150°寄り）で太陽の南中時刻が1時間以上ずれる島国は？',
+    choices: [
+      { label: 'シンガポール', targetId: 'sg' },
+      { label: '日本', targetId: 'jp' },
+      { label: 'ニュージーランド', targetId: 'nz' },
+      { label: 'アイスランド', targetId: 'is' }
+    ],
+    answerIdx: 1,
+    explanation: '正解は「日本」です！北海道東部（東経145°付近）と沖縄県与那国島（東経123°付近）では約1時間半もの日の出・南中時刻差があります。'
+  },
+  {
+    id: 'q36',
+    level: 'adult',
+    levelLabel: '大人・教養',
+    question: '世界の海上コンテナ輸送の約3分の1が通過するとされ、マラッカ海峡から日本・韓国・中国へ抜けるシーレーンが集中する海は？',
+    choices: [
+      { label: '南シナ海', targetId: 'sea_southchina' },
+      { label: '日本海', targetId: 'sea_japan' },
+      { label: '北極海', targetId: 'arctic' },
+      { label: '紅海', targetId: 'sea_red' }
+    ],
+    answerIdx: 0,
+    explanation: '正解は「南シナ海」です！東アジア・東南アジア・インド洋を結ぶ国際貿易の動脈であり、日本の物流に直結する海域です。'
   }
 ];

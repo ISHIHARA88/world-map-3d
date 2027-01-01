@@ -74,15 +74,28 @@ function loadImg(src) {
   });
 }
 
+const NO_LINE_START_RE = /^[、。，．・：；？！）」』】〕〉》ー]/;
+
 function wrapLines(ctx, text, maxWidth, maxLines = 4) {
   const chars = Array.from(String(text || ''));
   const lines = [];
   let line = '';
   for (let i = 0; i < chars.length; i++) {
-    const test = line + chars[i];
+    const ch = chars[i];
+    const test = line + ch;
     if (ctx.measureText(test).width > maxWidth && line.length > 0) {
-      lines.push(line);
-      line = chars[i];
+      if (NO_LINE_START_RE.test(ch)) {
+        if (ctx.measureText(test).width <= maxWidth + 22 || line.length <= 1) {
+          line = test;
+          continue;
+        }
+        const prev = line.slice(-1);
+        lines.push(line.slice(0, -1));
+        line = prev + ch;
+      } else {
+        lines.push(line);
+        line = ch;
+      }
       if (lines.length >= maxLines) {
         lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
         return lines;

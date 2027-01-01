@@ -12,15 +12,7 @@ import {
   shapeSvg,
   shapesReady
 } from './country_shapes.js';
-
-function shuffle(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
+import { drawFromBag, shuffleArray } from './deck_bag.js';
 
 export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
   const itemById = new Map(mapItems.map(i => [i.id, i]));
@@ -32,6 +24,8 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
     deck: [],
     idx: 0,
     score: 0,
+    streak: 0,
+    maxStreak: 0,
     answeredChoiceId: null,
     finished: false,
     dexRegion: 'ALL'
@@ -49,7 +43,7 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
       const svg = shapeSvg(feat, {
         size,
         fill: '#84cc16',
-        stroke: '#365314',
+        stroke: '#d9f99d',
         mark,
         boxes: country.boxes
       });
@@ -60,13 +54,17 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
     return `<div class="w-full max-w-[220px] aspect-[3/2] rounded-lg overflow-hidden border border-slate-200 shadow-sm bg-white flex items-center justify-center [&>svg]:w-full [&>svg]:h-full [&>svg]:block">${country.flag}</div>`;
   }
 
-  function makeQuestion(target, pool, qIndex) {
-    const distractors = shuffle(pool.filter(c => c.id !== target.id)).slice(0, 3);
-    const fallbackPool = distractors.length < 3
-      ? shuffle(COUNTRIES_50.filter(c => c.id !== target.id && !distractors.some(d => d.id === c.id))).slice(0, 3 - distractors.length)
-      : [];
-    const choices = shuffle([target, ...distractors, ...fallbackPool]);
-    const visualType = st.mode === 'mix' ? (qIndex % 2 === 0 ? 'shape' : 'flag') : st.mode;
+  function makeQuestion(target, pool, visualType) {
+    // Prefer at least 2 distractors from the same region for more engaging choices
+    const sameReg = shuffleArray(pool.filter(c => c.id !== target.id && c.region === target.region));
+    const otherPool = shuffleArray(pool.filter(c => c.id !== target.id && c.region !== target.region));
+    const distractors = sameReg.slice(0, 2).concat(otherPool).slice(0, 3);
+    if (distractors.length < 3) {
+      const used = new Set([target.id, ...distractors.map(d => d.id)]);
+      const extra = shuffleArray(COUNTRIES_50.filter(c => !used.has(c.id))).slice(0, 3 - distractors.length);
+      distractors.push(...extra);
+    }
+    const choices = shuffleArray([target, ...distractors]);
     return { target, choices, visualType };
   }
 
@@ -74,10 +72,16 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
     const pool = st.region === 'ALL'
       ? COUNTRIES_50
       : COUNTRIES_50.filter(c => (c.groups || []).includes(st.region));
-    const ordered = shuffle(pool).slice(0, Math.min(st.limit, pool.length));
-    st.deck = ordered.map((c, i) => makeQuestion(c, pool, i));
+    const n = Math.min(st.limit, pool.length);
+    const ordered = drawFromBag(`q50:${st.region}:${st.mode}`, pool, n, (c) => c.iso);
+    const types = st.mode === 'mix'
+      ? shuffleArray(ordered.map((_, i) => (i % 2 === 0 ? 'shape' : 'flag')))
+      : ordered.map(() => st.mode);
+    st.deck = ordered.map((c, i) => makeQuestion(c, pool, types[i]));
     st.idx = 0;
     st.score = 0;
+    st.streak = 0;
+    st.maxStreak = 0;
     st.answeredChoiceId = null;
     st.finished = false;
     render();
@@ -141,8 +145,8 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
               <i data-lucide="award" class="w-5 h-5" stroke-width="1.75"></i>
             </div>
             <div class="text-base font-bold text-slate-900">結果発表：${st.score} / ${total} 問正解（${rate}%）</div>
-            <p class="text-xs text-slate-600">「50カ国図鑑」タブではすべての国の形・国旗・首都を一覧で確認できます。</p>
-            <button type="button" id="q50RestartBtn" class="px-4 py-2 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition">もう一度チャレンジ</button>
+            <p class="text-xs text-slate-600">最大連続正解：${st.maxStreak} 問。「50カ国図鑑」タブではすべての国の形・国旗・首都を一覧で確認できます。</p>
+            <button type="button" id="q50RestartBtn" class="px-4 py-2 rounded-lg bg-lime-700 hover:bg-lime-800 text-white text-xs font-bold transition cursor-pointer">新しい問題で挑戦</button>
           </div>
         </div>`;
       return;
@@ -158,7 +162,10 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
         ${filterRow}
         <div class="flex items-center justify-between text-xs text-slate-600">
           <span class="font-bold text-slate-800">第 ${st.idx + 1} 問 / ${total} 問（${cur.visualType === 'flag' ? '国旗当て' : '国の形当て'}）</span>
-          <span class="font-semibold">正答数: ${st.score}</span>
+          <span class="inline-flex items-center gap-2 font-semibold tabular-nums">
+            ${st.streak >= 2 ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/50 text-[10px] font-bold text-amber-200">連続正解 ×${st.streak}</span>` : ''}
+            <span>正答数: ${st.score}</span>
+          </span>
         </div>
         <div class="flex flex-col sm:flex-row items-center gap-4 bg-white rounded-xl border border-slate-200 p-4">
           <div class="shrink-0 flex flex-col items-center gap-1.5">
@@ -288,8 +295,11 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
       st.answeredChoiceId = cid;
       if (cid === cur.target.id) {
         st.score += 1;
+        st.streak += 1;
+        if (st.streak > st.maxStreak) st.maxStreak = st.streak;
         playGeoSound('correct');
       } else {
+        st.streak = 0;
         playGeoSound('wrong');
       }
       render();
@@ -327,6 +337,8 @@ export function createQuiz50Controller({ mountEl, mapItems, onJumpToCountry }) {
 
   return {
     refresh: () => render(),
-    rerenderShape: () => render()
+    rerenderShape: () => render(),
+    restartDeck: () => startDeck(),
+    getDeckIsos: () => st.deck.map(q => q.target.iso)
   };
 }

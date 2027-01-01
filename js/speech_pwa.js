@@ -36,8 +36,18 @@ export function extractReadingMeta(item, englishTopoName = '') {
   if (englishTopoName && typeof englishTopoName === 'string') {
     englishName = englishTopoName.trim();
   } else {
-    const enTokens = tokens.filter((t) => /^[A-Za-z][A-Za-z'\-]*$/.test(t));
-    if (enTokens.length > 0) {
+    let enTokens = tokens.filter((t) => /^[A-Za-z][A-Za-z'\-]*$/.test(t));
+    const lowerSet = new Set(enTokens.map((t) => t.toLowerCase()));
+    enTokens = enTokens.filter((t) => {
+      const lw = t.toLowerCase();
+      if (lw === 'soul') return false;
+      if (lw === 'usa' && lowerSet.has('united')) return false;
+      if (lw === 'uk' && lowerSet.has('britain')) return false;
+      return true;
+    });
+    if (enTokens.length === 2 && /[（(][^）)]+[）)]/.test(name)) {
+      englishName = `${titleCase(enTokens[0])} (${titleCase(enTokens[1])})`;
+    } else if (enTokens.length > 0) {
       englishName = titleCase(enTokens.join(' '));
     }
   }
