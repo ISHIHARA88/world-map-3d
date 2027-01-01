@@ -665,12 +665,18 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
     coastalGlow: true
   });
   drawGraticuleAndReferenceLines(vctx, targetW, targetH, false);
+  const vecCleanCanvas = document.createElement('canvas');
+  vecCleanCanvas.width = 2048;
+  vecCleanCanvas.height = 1024;
+  vecCleanCanvas.getContext('2d').drawImage(vecCanvas, 0, 0, 2048, 1024);
   drawJapaneseLabels(vctx, mapItems, targetW, targetH, false);
 
   const pack = {
     features,
     vector4kMap: mkTex(vecCanvas, true),
+    vectorCleanMap: mkTex(vecCleanCanvas, true),
     satellite4kMap: null,
+    satelliteCleanMap: null,
     vector4kCanvas: vecCanvas,
     satellite4kCanvas: null,
     bumpMap: null,
@@ -698,6 +704,10 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
           lineWidth: targetW >= 4096 ? 1.4 : 0.9
         });
         drawGraticuleAndReferenceLines(sctx, targetW, targetH, true);
+        const satCleanCanvas = document.createElement('canvas');
+        satCleanCanvas.width = 2048;
+        satCleanCanvas.height = 1024;
+        satCleanCanvas.getContext('2d').drawImage(satCanvas, 0, 0, 2048, 1024);
         drawJapaneseLabels(sctx, mapItems, targetW, targetH, true);
 
         const wW = waterImg.naturalWidth || 1600;
@@ -750,6 +760,7 @@ export async function buildUltraHDGlobePack(mapItems, maxTexSize = 4096, maxAnis
 
         pack.satellite4kCanvas = satCanvas;
         pack.satellite4kMap = mkTex(satCanvas, true);
+        pack.satelliteCleanMap = mkTex(satCleanCanvas, true);
         pack.bumpMap = mkTex(topoImg, false);
         pack.roughnessMap = mkTex(roughCanvas, false);
         pack.nightMap = mkTex(nightCanvas, true);
@@ -810,7 +821,13 @@ export class MainWorldStage3D {
 
     this.projectedPins = [];
     this._pinNodes = new Map();
+    this._lodNodes = new Map();
+    this.lodCandidates = [];
     this._allInteractables = [];
+    this.challengeMode = false;
+    this.solarDeclinationDeg = null;
+    this.showSeasonalTerminator = false;
+    this.mercatorOverlayCfg = null;
 
     this.flyTargetPos = null;
     this.flyLookAt = new THREE.Vector3(0, 0, 0);
@@ -952,6 +969,54 @@ export class MainWorldStage3D {
     this.nightMesh = new THREE.Mesh(nightGeo, this.nightShaderMat);
     this.nightMesh.visible = false;
     this.globeGroup.add(this.nightMesh);
+
+    // Subtle day/night terminator veil & twilight band (especially helpful in Vector Atlas mode for seasons)
+    const termGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.0022, 72, 72);
+    this.terminatorMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uSunDir: this.sunDirUniform,
+        uVeilAlpha: { value: 0.30 }
+      },
+      vertexShader: `
+        varying vec3 vWorldNormal;
+        void main() {
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform float uVeilAlpha;
+        varying vec3 vWorldNormal;
+        void main() {
+          float ndl = dot(normalize(vWorldNormal), normalize(uSunDir));
+          float night = smoothstep(0.06, -0.22, ndl);
+          float twilight = exp(-pow((ndl + 0.02) * 14.0, 2.0));
+          vec3 col = mix(vec3(0.03, 0.08, 0.18), vec3(0.96, 0.62, 0.18), twilight * 0.55);
+          float alpha = night * uVeilAlpha + twilight * 0.18;
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+    this.terminatorMesh = new THREE.Mesh(termGeo, this.terminatorMat);
+    this.terminatorMesh.visible = false;
+    this.globeGroup.add(this.terminatorMesh);
+
+    // Subsolar point indicator ring
+    this.subsolarMarker = new THREE.Mesh(
+      new THREE.RingGeometry(0.24, 0.36, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+    );
+    this.subsolarMarker.visible = false;
+    this.globeGroup.add(this.subsolarMarker);
+
+    // Dedicated groups for 3D Pinpoint Challenge & Mercator True-Size 3D Overlay
+    this.challengeOverlayGroup = new THREE.Group();
+    this.globeGroup.add(this.challengeOverlayGroup);
+    this.mercatorGlobeGroup = new THREE.Group();
+    this.globeGroup.add(this.mercatorGlobeGroup);
 
     // Subtle procedural cloud layer (visible in Satellite mode for orbital realism)
     const cloudGeo = new THREE.SphereGeometry(GLOBE_RADIUS * 1.012, 72, 72);
@@ -1108,8 +1173,11 @@ export class MainWorldStage3D {
     this.desk4kMesh.receiveShadow = true;
     this.deskGroup.add(this.desk4kMesh);
 
-    this.deskOverlayGroup = new THREE.Group();
+    const deskOverlayGroup = new THREE.Group();
+    this.deskOverlayGroup = deskOverlayGroup;
     this.deskGroup.add(this.deskOverlayGroup);
+    this.mercatorDeskGroup = new THREE.Group();
+    this.deskGroup.add(this.mercatorDeskGroup);
   }
 
   _buildGlbGroup() {
@@ -1165,8 +1233,15 @@ export class MainWorldStage3D {
     if (this.cloudMesh) {
       this.cloudMesh.visible = isSat && Boolean(this.textures.cloudMap);
     }
+    if (this.terminatorMesh) {
+      this.terminatorMesh.visible = !isSat && this.showSeasonalTerminator && this.mode === 'globe';
+    }
+    if (this.subsolarMarker) {
+      this.subsolarMarker.visible = this.showSeasonalTerminator && this.mode === 'globe' && !this.challengeMode;
+    }
+    const useClean = this.challengeMode;
     if (isSat) {
-      this.earthMat.map = this.textures.satellite4kMap;
+      this.earthMat.map = (useClean && this.textures.satelliteCleanMap) ? this.textures.satelliteCleanMap : this.textures.satellite4kMap;
       this.earthMat.bumpScale = 0.42;
       this.earthMat.roughness = 1.0;
       this.earthMat.metalness = 0.08;
@@ -1179,7 +1254,7 @@ export class MainWorldStage3D {
       }
     } else {
       // vector4k (default): bright balanced atlas lighting so dark hemisphere remains crisp & legible
-      this.earthMat.map = this.textures.vector4kMap;
+      this.earthMat.map = (useClean && this.textures.vectorCleanMap) ? this.textures.vectorCleanMap : this.textures.vector4kMap;
       this.earthMat.bumpScale = 0.08;
       this.earthMat.roughness = 0.88;
       this.earthMat.metalness = 0.0;
@@ -1194,6 +1269,189 @@ export class MainWorldStage3D {
     this.earthMat.needsUpdate = true;
     this.desk4kMat.needsUpdate = true;
     if (this.mode === 'desk3d') this._rebuildOverlays();
+  }
+
+  setMapItems(mapItems) {
+    if (!Array.isArray(mapItems)) return;
+    const out = [];
+    for (const item of mapItems) {
+      if (!item || !item.name || item.category === 'feature') continue;
+      if (item.category === 'country' && item.id.startsWith('x_')) {
+        out.push({ item, tier: 1, surfNorm: latLonToVec3(resolveItemLatLon(item).lat, resolveItemLatLon(item).lon, 1, new THREE.Vector3()).normalize() });
+      } else if (item.category === 'ocean' && !MAJOR_OCEAN_IDS.has(item.id) && (item.id.startsWith('canal_') || /海峡/.test(item.name))) {
+        out.push({ item, tier: 1, surfNorm: latLonToVec3(resolveItemLatLon(item).lat, resolveItemLatLon(item).lon, 1, new THREE.Vector3()).normalize() });
+      } else if ((item.category === 'city' || item.category === 'lake' || item.category === 'landform') && !item.id.startsWith('cx_') && !item.id.startsWith('x_')) {
+        out.push({ item, tier: 2, surfNorm: latLonToVec3(resolveItemLatLon(item).lat, resolveItemLatLon(item).lon, 1, new THREE.Vector3()).normalize() });
+      }
+      if (out.length >= 220) break;
+    }
+    this.lodCandidates = out;
+  }
+
+  setChallengeMode(enabled) {
+    this.challengeMode = Boolean(enabled);
+    if (!this.challengeMode) {
+      this.clearChallengeOverlay();
+    }
+    if (this.globeOverlayGroup) this.globeOverlayGroup.visible = !this.challengeMode;
+    this._applyGlobeTextureStyle();
+    this._updateScreenLabel();
+  }
+
+  clearChallengeOverlay() {
+    if (this.challengeOverlayGroup) this._clearGroup(this.challengeOverlayGroup);
+  }
+
+  showChallengeResult({ guessLatLon, targetLatLon, targetFeature = null }) {
+    if (this.disposed || !this.challengeOverlayGroup) return;
+    this.clearChallengeOverlay();
+
+    const addPin = (ll, color, headColor) => {
+      const n = latLonToVec3(ll.lat, ll.lon, 1, new THREE.Vector3()).normalize();
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.014, 0.72, 12),
+        new THREE.MeshBasicMaterial({ color })
+      );
+      shaft.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.36));
+      shaft.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      this.challengeOverlayGroup.add(shaft);
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.145, 14, 14),
+        new THREE.MeshBasicMaterial({ color: headColor })
+      );
+      orb.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.74));
+      this.challengeOverlayGroup.add(orb);
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.16, 0.28, 32),
+        new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      ring.position.copy(n.clone().multiplyScalar(GLOBE_RADIUS + 0.06));
+      ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+      this.challengeOverlayGroup.add(ring);
+      return n;
+    };
+
+    const gNorm = addPin(guessLatLon, 0x38bdf8, 0xe0f2fe);
+    const tNorm = addPin(targetLatLon, 0xf43f5e, 0xffe4e6);
+
+    const ang = Math.acos(clamp(gNorm.dot(tNorm), -1, 1));
+    if (ang > 0.015) {
+      const pts = [];
+      const liftMax = clamp(ang * 2.2, 0.35, 3.6);
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40;
+        const p = new THREE.Vector3().lerpVectors(gNorm, tNorm, t).normalize();
+        p.multiplyScalar(GLOBE_RADIUS + 0.08 + Math.sin(t * Math.PI) * liftMax);
+        pts.push(p);
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      this.challengeOverlayGroup.add(
+        new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 40, 0.048, 6, false),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.92 })
+        )
+      );
+    }
+
+    if (targetFeature && Array.isArray(targetFeature.polygons)) {
+      const bMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95 });
+      const top = targetFeature.polygons
+        .map((rings) => rings[0])
+        .filter((r) => r && r.pts && r.pts.length >= 4)
+        .slice(0, 8);
+      for (const outer of top) {
+        const step = outer.pts.length > 120 ? Math.ceil(outer.pts.length / 120) : 1;
+        const gPts = [];
+        for (let i = 0; i < outer.pts.length; i += step) {
+          gPts.push(latLonToVec3(outer.pts[i][1], outer.pts[i][0], GLOBE_RADIUS + 0.045, new THREE.Vector3()));
+        }
+        if (gPts.length >= 3) {
+          const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gPts, true), Math.min(120, gPts.length * 2), 0.025, 4, true), bMat);
+          m.userData.sharedMat = true;
+          this.challengeOverlayGroup.add(m);
+        }
+      }
+    }
+
+    // Fly camera to midpoint with comfortable distance
+    const mid = gNorm.clone().add(tNorm);
+    if (mid.lengthSq() < 1e-4) mid.copy(tNorm);
+    mid.normalize();
+    const dist = clamp(22.0 + ang * 9.0, 22.0, 38.0);
+    this.flyLookAt.set(0, 0, 0);
+    this.flyTargetPos = mid.multiplyScalar(dist);
+  }
+
+  captureSnapshotCanvas() {
+    if (this.disposed || !this.renderer || !this.scene || !this.camera) return null;
+    try {
+      this.renderer.render(this.scene, this.camera);
+      return this.canvas;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  captureSnapshotDataUrl() {
+    if (this.disposed || !this.renderer || !this.scene || !this.camera) return null;
+    try {
+      this.renderer.render(this.scene, this.camera);
+      return this.canvas.toDataURL('image/png');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  setMercatorCompareOverlay({ enabled = false, lat = 0, lon = 138, rotDeg = 0, jpKmRings = null } = {}) {
+    if (this.disposed || !this.mercatorGlobeGroup || !this.mercatorDeskGroup) return;
+    this._clearGroup(this.mercatorGlobeGroup);
+    this._clearGroup(this.mercatorDeskGroup);
+    if (!enabled || !Array.isArray(jpKmRings) || jpKmRings.length === 0) {
+      this.mercatorOverlayCfg = null;
+      return;
+    }
+    this.mercatorOverlayCfg = { enabled, lat, lon, rotDeg };
+    const rad = (rotDeg * Math.PI) / 180;
+    const cosR = Math.cos(rad);
+    const sinR = Math.sin(rad);
+    const KM_PER_DEG = 111.32;
+
+    const gMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.96 });
+    const dMat = new THREE.MeshBasicMaterial({ color: 0xfb7185, transparent: true, opacity: 0.96 });
+
+    for (const ring of jpKmRings) {
+      if (!ring || ring.length < 3) continue;
+      const gPts = [];
+      let dSeg = [];
+      const flushDesk = () => {
+        if (dSeg.length >= 2) {
+          const dCurve = new THREE.CatmullRomCurve3(dSeg, false);
+          const dm = new THREE.Mesh(new THREE.TubeGeometry(dCurve, Math.min(96, dSeg.length * 2), 0.045, 4, false), dMat);
+          dm.userData.sharedMat = true;
+          this.mercatorDeskGroup.add(dm);
+        }
+        dSeg = [];
+      };
+      for (let i = 0; i < ring.length; i++) {
+        const [ex, ny] = ring[i];
+        const rx = ex * cosR - ny * sinR;
+        const ry = ex * sinR + ny * cosR;
+        const pLat = clamp(lat + ry / KM_PER_DEG, -82, 82);
+        const pLon = lon + rx / (KM_PER_DEG * Math.max(0.10, Math.cos((pLat * Math.PI) / 180)));
+        gPts.push(latLonToVec3(pLat, pLon, GLOBE_RADIUS + 0.058, new THREE.Vector3()));
+        const normLon = ((pLon + 180) % 360 + 360) % 360 - 180;
+        const dx = (normLon / 180) * 12.8;
+        const dz = (-pLat / 90) * 6.4;
+        if (dSeg.length > 0 && Math.abs(dx - dSeg[dSeg.length - 1].x) > 10) flushDesk();
+        dSeg.push(new THREE.Vector3(dx, 0.175, dz));
+      }
+      if (gPts.length >= 3) {
+        const gm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gPts, true), Math.min(120, gPts.length * 2), 0.036, 4, true), gMat);
+        gm.userData.sharedMat = true;
+        this.mercatorGlobeGroup.add(gm);
+      }
+      flushDesk();
+    }
   }
 
   setShowRings(show) {
@@ -1287,6 +1545,8 @@ export class MainWorldStage3D {
       this.deskStudioLight.visible = true;
       this.ambientLight.intensity = 1.32;
       this.sunLight.position.set(10, 24, 14);
+      if (this.terminatorMesh) this.terminatorMesh.visible = false;
+      if (this.subsolarMarker) this.subsolarMarker.visible = false;
       if (changed) {
         if (this.selectedItem) {
           this._flyToDeskItem(this.selectedItem, true);
@@ -1316,17 +1576,33 @@ export class MainWorldStage3D {
     if (active) this.resize();
   }
 
-  setJstHours(jstHours) {
+  setJstHours(jstHours, declinationDeg = null) {
     this.jstHours = jstHours;
+    if (declinationDeg !== null) {
+      this.solarDeclinationDeg = declinationDeg;
+      this.showSeasonalTerminator = true;
+    } else if (this.solarDeclinationDeg === null) {
+      this.showSeasonalTerminator = false;
+    }
     if (this.disposed) return;
     const utcHours = ((jstHours - 9) % 24 + 24) % 24;
     const sunLon = (12 - utcHours) * 15;
-    const sunLat = 15;
+    const sunLat = typeof this.solarDeclinationDeg === 'number' ? this.solarDeclinationDeg : 15;
     const v = latLonToVec3(sunLat, sunLon, 34, new THREE.Vector3());
     if (this.mode !== 'desk3d') {
       this.sunLight.position.copy(v);
     }
     this.sunDirUniform.value.copy(v).normalize();
+    if (this.terminatorMesh) {
+      const isSat = this.texStyle === 'satellite4k' && Boolean(this.textures?.satellite4kMap);
+      this.terminatorMesh.visible = !isSat && this.showSeasonalTerminator;
+    }
+    if (this.subsolarMarker) {
+      const sn = v.clone().normalize();
+      this.subsolarMarker.position.copy(sn.multiplyScalar(GLOBE_RADIUS + 0.08));
+      this.subsolarMarker.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), v.clone().normalize());
+      this.subsolarMarker.visible = this.showSeasonalTerminator && this.mode === 'globe' && !this.challengeMode;
+    }
   }
 
   updateSelection({ selectedItem, selectedFeature = null, selectedEnvelope = null, originItem = null, antipodeMode = false, contextAnchorItem = null, relatedPins = [], filteredItems, showSubPins = false, compassOrigin, shouldFly = true }) {
@@ -2370,13 +2646,34 @@ export class MainWorldStage3D {
     return { item, sx, sy, worldAnchor, surfNorm, isSelected };
   }
 
+  _getOrCreateLodNode(item) {
+    let entry = this._lodNodes.get(item.id);
+    if (!entry) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.pinId = item.id;
+      btn.className = 'lod-pin-btn pointer-events-auto cursor-pointer absolute top-0 left-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-semibold bg-slate-900/90 hover:bg-slate-800 text-slate-100 border border-sky-200/35 shadow-md transition-colors';
+      btn.textContent = item.name.replace(/（[^）]*）/g, '').trim();
+      btn.addEventListener('click', (e) => {
+        if (e.detail === 0 && this.onPinTap) this.onPinTap(entry.item);
+      });
+      entry = { btn, item };
+      this._lodNodes.set(item.id, entry);
+    }
+    entry.item = item;
+    return entry;
+  }
+
   _updateScreenLabel() {
     this.projectedPins = [];
 
-    if (!this.active || !this.selectedItem) {
+    if (!this.active || this.challengeMode || !this.selectedItem) {
       if (this.pinOverlay) this.pinOverlay.classList.add('hidden');
       if (this.pinLayerEl) {
         this._pinNodes.forEach((entry) => {
+          entry.btn.style.display = 'none';
+        });
+        this._lodNodes.forEach((entry) => {
           entry.btn.style.display = 'none';
         });
       }
@@ -2493,6 +2790,51 @@ export class MainWorldStage3D {
       if (!activeIds.has(id)) {
         entry.btn.style.display = 'none';
       }
+    });
+
+    // Multi-LOD dynamic zoom labels (appear smoothly as user zooms in, zero collision with placedRects)
+    const activeLodIds = new Set();
+    const maxTier = this.mode === 'globe'
+      ? (camDist < 18.2 ? 2 : camDist < 23.0 ? 1 : 0)
+      : (camDist < 13.0 ? 2 : camDist < 18.0 ? 1 : 0);
+    if (maxTier > 0 && this.lodCandidates.length > 0 && this.pinLayerEl) {
+      const w = this.canvas.clientWidth;
+      const h = this.canvas.clientHeight;
+      let lodAdded = 0;
+      for (let i = 0; i < this.lodCandidates.length && lodAdded < 18; i++) {
+        const lc = this.lodCandidates[i];
+        if (lc.tier > maxTier || activeIds.has(lc.item.id)) continue;
+        let worldPt;
+        if (this.mode === 'globe') {
+          worldPt = lc.surfNorm.clone().multiplyScalar(GLOBE_RADIUS + 0.08);
+          const camDir = this.camera.position.clone().sub(worldPt).normalize();
+          if (camDir.dot(lc.surfNorm) < 0.40) continue;
+        } else {
+          const dp = this._deskCoordsForItem(lc.item);
+          worldPt = new THREE.Vector3(dp.x, dp.y + 0.1, dp.z);
+        }
+        const pr = worldPt.project(this.camera);
+        if (pr.z > 1) continue;
+        const sx = (pr.x * 0.5 + 0.5) * w;
+        const sy = (-pr.y * 0.5 + 0.5) * h;
+        if (sx < 40 || sx > w - 40 || sy < 44 || sy > h - 44) continue;
+        const nm = lc.item.name.replace(/（[^）]*）/g, '').trim();
+        let lw = 16;
+        for (let k = 0; k < nm.length; k++) lw += nm.charCodeAt(k) > 255 ? 10.2 : 6.0;
+        const rect = { l: sx - lw / 2 - 4, r: sx + lw / 2 + 4, t: sy - 11, b: sy + 11 };
+        if (placedRects.some((r) => rectsOverlap(rect, r))) continue;
+        placedRects.push(rect);
+        activeLodIds.add(lc.item.id);
+        lodAdded++;
+        const node = this._getOrCreateLodNode(lc.item);
+        if (!node.btn.parentElement) this.pinLayerEl.appendChild(node.btn);
+        node.btn.style.display = 'inline-flex';
+        node.btn.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        this.projectedPins.push({ item: lc.item, sx, sy, worldAnchor: worldPt, surfNorm: lc.surfNorm, isSelected: false });
+      }
+    }
+    this._lodNodes.forEach((entry, id) => {
+      if (!activeLodIds.has(id)) entry.btn.style.display = 'none';
     });
   }
 

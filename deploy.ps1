@@ -5,7 +5,7 @@ $tempDist = Join-Path $env:TEMP "world_map_3d_pages_dist"
 if (Test-Path $tempDist) { Remove-Item $tempDist -Recurse -Force }
 New-Item -ItemType Directory -Path $tempDist | Out-Null
 
-foreach ($f in @("index.html", "_headers")) {
+foreach ($f in @("index.html", "_headers", "manifest.webmanifest", "sw.js")) {
   $p = Join-Path $srcDir $f
   if (Test-Path $p) { Copy-Item $p (Join-Path $tempDist $f) }
 }

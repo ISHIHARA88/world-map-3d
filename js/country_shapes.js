@@ -427,3 +427,44 @@ export function buildTrueSizeOverlayData(targetFeat, jpFeat, { targetBoxes = nul
     scaleBarPx: Math.round(scaleBarKm * pxPerKm)
   };
 }
+
+export function getEnglishCountryName(item) {
+  if (!item || item.category !== 'country') return '';
+  if (ID_TO_TOPO[item.id]) return ID_TO_TOPO[item.id];
+  const feat = findFeatureForItem(item);
+  return feat?.name || '';
+}
+
+let cachedJpKmRings = null;
+/**
+ * Returns Japan's main islands (top 5 polygons) as local [eastKm, northKm] rings
+ * anchored at (36.2°N, 138.2°E), resampled to <=90 pts/ring for smooth 3D Mercator projection.
+ */
+export function getJapanLocalKmRings() {
+  if (cachedJpKmRings) return cachedJpKmRings;
+  if (!shapesReady()) return null;
+  const jpFeat = FEATURES.find((f) => f.id === '392' || f.name === 'Japan');
+  if (!jpFeat) return null;
+  const cLat = 36.2;
+  const cLon = 138.2;
+  const KM_PER_DEG = 111.32;
+  const kx = Math.cos((cLat * Math.PI) / 180) * KM_PER_DEG;
+  const ranked = jpFeat.polygons
+    .map((rings) => ({ outer: rings[0], area: polyArea(rings) }))
+    .filter((x) => x.outer && x.outer.pts && x.outer.pts.length >= 4)
+    .sort((a, b) => b.area - a.area)
+    .slice(0, 5);
+  cachedJpKmRings = ranked.map(({ outer }) => {
+    const pts = outer.pts;
+    const step = Math.max(1, Math.ceil(pts.length / 90));
+    const out = [];
+    for (let i = 0; i < pts.length; i += step) {
+      let lon = pts[i][0];
+      while (lon - cLon > 180) lon -= 360;
+      while (lon - cLon < -180) lon += 360;
+      out.push([(lon - cLon) * kx, (pts[i][1] - cLat) * KM_PER_DEG]);
+    }
+    return out;
+  });
+  return cachedJpKmRings;
+}

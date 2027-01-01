@@ -1,0 +1,30 @@
+{
+  "name": "世界全図 3D｜日本から見た世界と47都道府県",
+  "short_name": "世界全図 3D",
+  "description": "広告なし・完全無料。4K 3D地球儀や卓上平面図で距離・方角・時差・季節の太陽・実寸比較・3D場所当てゲームを直感的に学べる地理アプリ。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08111f",
+  "theme_color": "#0b1423",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./assets/favicon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./assets/globe-icon-full.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

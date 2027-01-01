@@ -19,7 +19,8 @@
   <meta name="twitter:title" content="世界全図 3D｜日本から見た世界と47都道府県を学ぶ地球儀" />
   <meta name="twitter:description" content="広告なし・完全無料。4K 3D地球儀で距離・方角・時差・国の形・比べっこ3D・47都道府県を体感。" />
   <meta name="twitter:image" content="https://world-map-3d.pages.dev/assets/og-world-map-3d.jpg" />
-  <meta name="theme-color" content="#3f6212" />
+  <meta name="theme-color" content="#0b1423" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./assets/globe-icon-full.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
@@ -126,41 +127,326 @@
     }
     .space-header,
     .space-footer {
-      background: #101c2d;
-      border-color: #354963;
-      color: #dae6f4;
+      background: rgba(11, 20, 35, 0.78);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: rgba(148, 184, 224, 0.20);
+      color: #dbe7f5;
     }
-    .space-header .world-brand-name { color: #f3f7fd; }
-    .space-header .world-brand-sub { color: #c1d2e9; }
-    .space-header #openSupportViewBtn { background: #fff1f2; color: #9f1239; }
-    .space-header #openSupportViewBtn svg { color: #be123c; }
+    .space-header .world-brand-name { color: #f8fafc; }
+    .space-header .world-brand-sub { color: #b8cbe3; }
+    .space-header #openSupportViewBtn {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(251, 113, 133, 0.36);
+      color: #ffe4e6;
+    }
+    .space-header #openSupportViewBtn svg { color: #fda4af; }
+    .space-header #toggleLearnDrawerBtn {
+      background: rgba(132, 204, 22, 0.16);
+      border-color: rgba(163, 230, 53, 0.42);
+      color: #ecfccb;
+    }
+    .space-header #toggleLearnDrawerBtn svg { color: #bef264; }
+    .space-header #togglePassportDrawerBtn {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: rgba(251, 191, 36, 0.42);
+      color: #fef3c7;
+    }
+    .space-header #togglePassportDrawerBtn svg { color: #fcd34d; }
+    .space-header #passportProgressBadge { color: #fde68a; }
+    .space-header #totalBadge {
+      background: rgba(30, 46, 72, 0.65);
+      border-color: rgba(148, 184, 224, 0.26);
+      color: #dbe7f5;
+    }
     #viewModeBtns {
-      background: #243752;
-      border: 1px solid #3a506b;
+      background: rgba(26, 42, 66, 0.72);
+      border: 1px solid rgba(148, 184, 224, 0.26);
     }
-    #viewModeBtns .view-mode-btn[aria-pressed="false"] { color: #e0ebfa; }
+    #viewModeBtns .view-mode-btn[aria-pressed="false"],
+    #viewModeBtns .view-mode-btn[aria-pressed="false"] :is(span, svg) {
+      color: #d8e5f5 !important;
+    }
     #viewModeBtns .view-mode-btn[aria-pressed="true"] {
-      background: #f3f7fd;
-      color: #17273a;
+      background: rgba(241, 246, 253, 0.96) !important;
+      color: #0f172a !important;
     }
-    .space-footer :is(a, button) { color: #e5efff; }
+    #viewModeBtns .view-mode-btn[aria-pressed="true"] :is(span, svg) {
+      color: #0f172a !important;
+    }
+    .space-footer :is(a, button) { color: #e2eeff; }
     @media (hover: hover) {
-      #viewModeBtns .view-mode-btn[aria-pressed="false"]:hover { background: #344b6a; }
-      .space-footer :is(a, button):hover { color: #fff; }
+      #viewModeBtns .view-mode-btn[aria-pressed="false"]:hover { background: rgba(52, 75, 106, 0.75); }
+      .space-footer :is(a, button):hover { color: #ffffff; }
     }
     .space-result-meta {
-      padding: 8px;
-      border-radius: 8px;
-      background: #152439;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(14, 25, 42, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 184, 224, 0.20);
       color: #dce9fa;
     }
-    .space-result-meta :is(#resultHeading, #resultCount) { color: #f5f9ff; }
-    .space-result-meta :is(#activeFilterLabel, #resetAllBtn) { color: #d6ecad; }
-    .space-viewer { border-color: #3b506b; }
+    .space-result-meta :is(#resultHeading, #resultCount) { color: #f8fafc; }
+    .space-result-meta :is(#activeFilterLabel, #resetAllBtn) { color: #d9f99d; }
+    .space-viewer {
+      background: rgba(7, 14, 26, 0.45);
+      border-color: rgba(148, 184, 224, 0.28);
+      box-shadow: 0 18px 48px rgba(2, 8, 20, 0.48);
+    }
     #viewer3dStage.stage-3d-fullscreen { background: transparent; }
     .space-fullscreen > :is(header, footer),
-    .space-fullscreen :is(#resultsSection, #searchTopBar, #detailCardShell, #openFlagQuizBtn, #quickAntipodeBtn) {
+    .space-fullscreen :is(#resultsSection, #searchTopBar, #detailCardShell, #openFlagQuizBtn, #quickAntipodeBtn, #startGeoGameBtn) {
       visibility: hidden;
+    }
+
+    /* ============================================================
+       Observatory Smoked-Glass Surface System (High Contrast WCAG AA+)
+       Blends windows seamlessly into deep-space backdrop while keeping crisp legibility
+       ============================================================ */
+    #searchTopBar,
+    #detailCardShell,
+    #resultsSection > div:first-child {
+      background: linear-gradient(180deg, rgba(16, 29, 49, 0.80) 0%, rgba(11, 20, 35, 0.86) 100%) !important;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-color: rgba(148, 184, 224, 0.24) !important;
+      box-shadow: 0 14px 36px rgba(2, 8, 20, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+      color: #dbe7f5;
+    }
+    #searchComboBox > div:first-child {
+      background: rgba(9, 18, 32, 0.72) !important;
+      border-color: rgba(148, 184, 224, 0.30) !important;
+    }
+    #searchComboBox > div:first-child:focus-within {
+      background: rgba(10, 20, 36, 0.90) !important;
+      border-color: rgba(163, 230, 53, 0.78) !important;
+      box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.20) !important;
+    }
+    #searchInput {
+      color: #f8fafc !important;
+    }
+    #searchInput::placeholder {
+      color: #9fb3c8 !important;
+    }
+    #clearSearchBtn {
+      color: #cbd5e1 !important;
+    }
+    #searchTopBar kbd {
+      background: rgba(30, 46, 72, 0.7) !important;
+      border-color: rgba(148, 184, 224, 0.3) !important;
+      color: #cbd5e1 !important;
+    }
+    #searchLeadingIcon { color: #bef264 !important; }
+    #activePlaceBadge, #mobilePlaceMetaChip {
+      background: rgba(16, 185, 129, 0.16) !important;
+      border-color: rgba(52, 211, 153, 0.42) !important;
+      color: #a7f3d0 !important;
+    }
+
+    /* High-opacity smoked floating popovers/sheets so underlying text never bleeds through */
+    #searchDropdown,
+    #stageLegendPopover,
+    #settings3dPopover,
+    #pinBottomSheet {
+      background: rgba(12, 22, 38, 0.96) !important;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-color: rgba(148, 184, 224, 0.30) !important;
+      color: #e2ecf8 !important;
+      box-shadow: 0 22px 54px rgba(1, 6, 16, 0.68) !important;
+    }
+    #searchDropdown .bg-slate-50 { background: rgba(20, 34, 56, 0.92) !important; }
+    #searchDropdown .border-slate-100 { border-color: rgba(148, 184, 224, 0.14) !important; }
+    #searchDropdown .text-slate-900 { color: #f8fafc !important; }
+    #searchDropdown .text-slate-500, #searchDropdown .text-slate-400 { color: #9fb3c8 !important; }
+    #searchDropdown .text-lime-700 { color: #bef264 !important; }
+    .search-dd-item:hover, .search-dd-item.is-kb-active {
+      background-color: rgba(132, 204, 22, 0.16) !important;
+      outline: 1px solid rgba(163, 230, 53, 0.55) !important;
+      outline-offset: -1px;
+    }
+
+    /* Unified high-contrast dark-glass remap inside smoked windows & drawers */
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.bg-white, .bg-white\/95) {
+      background-color: rgba(18, 32, 54, 0.72) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.bg-slate-50, .bg-slate-50\/90, .bg-slate-50\/70, .bg-slate-50\/60, .bg-slate-100, .bg-slate-200, .bg-slate-200\/75, .bg-slate-200\/70) {
+      background-color: rgba(24, 41, 68, 0.62) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-sky-50 {
+      background-color: rgba(12, 74, 110, 0.28) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-lime-50,
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-lime-50\/60 {
+      background-color: rgba(63, 98, 18, 0.24) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-emerald-50,
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-emerald-50\/70 {
+      background-color: rgba(6, 78, 59, 0.28) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-amber-50,
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-amber-50\/70 {
+      background-color: rgba(120, 53, 15, 0.28) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .bg-rose-50,
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .from-rose-50\/85 {
+      background: rgba(136, 19, 55, 0.24) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.border-slate-100, .border-slate-200, .border-slate-200\/90, .border-slate-200\/80, .border-slate-300) {
+      border-color: rgba(148, 184, 224, 0.20) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) :is(.border-lime-200, .border-lime-200\/70, .border-lime-300, .border-lime-300\/90) {
+      border-color: rgba(163, 230, 53, 0.34) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) :is(.border-amber-200, .border-amber-200\/80, .border-amber-200\/90, .border-amber-200\/70) {
+      border-color: rgba(251, 191, 36, 0.34) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) :is(.border-emerald-200, .border-emerald-200\/80, .border-emerald-200\/70) {
+      border-color: rgba(52, 211, 153, 0.34) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) .border-rose-200\/90 {
+      border-color: rgba(251, 113, 133, 0.36) !important;
+    }
+
+    /* Crisp high-contrast text hierarchy on dark smoked glass */
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-slate-900, .text-slate-800) {
+      color: #f4f8fd !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-slate-700, .text-slate-600) {
+      color: #d6e4f4 !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-slate-500, .text-slate-400) {
+      color: #9fb3c8 !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-lime-950, .text-lime-900, .text-lime-800, .text-lime-700) {
+      color: #bef264 !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-emerald-950, .text-emerald-900, .text-emerald-800, .text-emerald-700) {
+      color: #6ee7b7 !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-amber-950, .text-amber-900, .text-amber-800, .text-amber-700, .text-amber-900\/80) {
+      color: #fde68a !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-sky-950, .text-sky-900, .text-sky-800, .text-sky-700) {
+      color: #7dd3fc !important;
+    }
+    :is(#resultsSection, #detailCardShell, #stageLegendPopover, #settings3dPopover, #pinBottomSheet, #learnDrawer, #passportDrawer, #supportDrawer) :is(.text-rose-950, .text-rose-900, .text-rose-800, .text-rose-700, .text-rose-600) {
+      color: #fecdd3 !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer, #passportDrawer, #supportDrawer) :is(.bg-lime-100, .bg-lime-200, .bg-emerald-100, .bg-amber-100, .bg-amber-200, .bg-amber-200\/80, .bg-sky-100, .bg-rose-100, .bg-rose-100\/80) {
+      background-color: rgba(255, 255, 255, 0.12) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer) :is(select, input[type="text"]) {
+      background-color: rgba(9, 18, 32, 0.72) !important;
+      color: #f8fafc !important;
+      border-color: rgba(148, 184, 224, 0.28) !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer) option {
+      background-color: #0e1a2d;
+      color: #f8fafc;
+    }
+
+    /* Protect light-toned badge pills so dark text stays readable when explicitly filled */
+    :is(#detailCardShell, #learnDrawer, #resultsSection) .bg-amber-400,
+    :is(#detailCardShell, #learnDrawer, #resultsSection) .bg-amber-500 {
+      color: #0f172a !important;
+    }
+    :is(#detailCardShell, #learnDrawer, #resultsSection) .bg-amber-400 :is(span, svg),
+    :is(#detailCardShell, #learnDrawer, #resultsSection) .bg-amber-500 :is(span, svg) {
+      color: #0f172a !important;
+    }
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .cat-tab.bg-slate-900,
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .rec-cat.bg-slate-900,
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .q50-mode-btn.bg-slate-900,
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .quiz-filter-btn.bg-slate-900,
+    :is(#resultsSection, #detailCardShell, #learnDrawer) .q50-dex-reg.bg-slate-900 {
+      background-color: #e2ecf8 !important;
+      color: #0f172a !important;
+    }
+    :is(#detailCardShell, #learnDrawer) .bg-lime-700,
+    :is(#resultsSection) .bg-lime-700 {
+      background-color: #4d7c0f !important;
+      color: #f7fee7 !important;
+    }
+    :is(#detailCardShell, #learnDrawer) .bg-rose-600 {
+      background-color: #e11d48 !important;
+      color: #fff1f2 !important;
+    }
+    /* Result category badges readability */
+    .cat-pill-country { background: rgba(16, 185, 129, 0.16) !important; color: #6ee7b7 !important; border-color: rgba(52, 211, 153, 0.38) !important; }
+    .cat-pill-city { background: rgba(244, 63, 94, 0.16) !important; color: #fda4af !important; border-color: rgba(251, 113, 133, 0.38) !important; }
+    .cat-pill-water { background: rgba(14, 165, 233, 0.18) !important; color: #7dd3fc !important; border-color: rgba(56, 189, 248, 0.38) !important; }
+    .cat-pill-land { background: rgba(132, 204, 22, 0.18) !important; color: #bef264 !important; border-color: rgba(163, 230, 53, 0.38) !important; }
+    .cat-pill-feature { background: rgba(245, 158, 11, 0.18) !important; color: #fde68a !important; border-color: rgba(251, 191, 36, 0.38) !important; }
+
+    /* Result card smoked glass (parent container already blurs backdrop; avoid 60 nested blur layers) */
+    .result-card {
+      background: rgba(15, 27, 45, 0.72) !important;
+      border-color: rgba(148, 184, 224, 0.18) !important;
+    }
+    .result-card-active {
+      background: linear-gradient(135deg, rgba(36, 66, 44, 0.88) 0%, rgba(16, 31, 52, 0.92) 100%) !important;
+      border-color: rgba(163, 230, 53, 0.76) !important;
+      box-shadow: 0 8px 22px rgba(4, 10, 20, 0.44), inset 0 1px 0 rgba(217, 249, 157, 0.18) !important;
+    }
+    .true-size-stage {
+      background-color: rgba(9, 18, 32, 0.72) !important;
+      background-image: radial-gradient(circle at 1px 1px, rgba(148, 184, 224, 0.22) 1px, transparent 0) !important;
+      background-size: 16px 16px;
+    }
+    .passport-stamp-done {
+      background: linear-gradient(135deg, rgba(54, 83, 20, 0.42) 0%, rgba(18, 32, 54, 0.85) 100%) !important;
+      border-color: rgba(163, 230, 53, 0.65) !important;
+    }
+    #learnDrawer,
+    #supportDrawer,
+    #passportDrawer {
+      background: rgba(7, 13, 25, 0.84) !important;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    #learnDrawer > div:first-child,
+    #supportDrawer > div:first-child,
+    #passportDrawer > div:first-child {
+      background: rgba(11, 20, 35, 0.86) !important;
+      border-color: rgba(148, 184, 224, 0.22) !important;
+    }
+    #recordsStageBox {
+      background: #0d1a2d !important;
+      border-color: rgba(148, 184, 224, 0.28) !important;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 184, 224, 0.35);
+    }
+    @media (hover: hover) {
+      .result-card:hover {
+        border-color: rgba(163, 230, 53, 0.58) !important;
+        background: rgba(20, 36, 60, 0.84) !important;
+        box-shadow: 0 6px 18px rgba(2, 8, 20, 0.38) !important;
+      }
+      .chip-btn:hover {
+        background-color: rgba(132, 204, 22, 0.22) !important;
+        color: #ecfccb !important;
+      }
+    }
+    #learnDrawer .learn-lvl-btn, #detailCardShell .learn-lvl-btn, #detailCardShell .season-btn {
+      color: #cbd5e1;
+    }
+    #detailCardShell .learn-lvl-btn.bg-white, #detailCardShell .season-btn.is-active {
+      background-color: rgba(241, 246, 253, 0.94) !important;
+      color: #0f172a !important;
+    }
+    #learnDrawer .learn-subtab.bg-white, #learnDrawer .rec-scope-btn.bg-white, #learnDrawer .quiz-suite-btn.bg-white, #learnDrawer .q50-view-btn.bg-white {
+      background-color: rgba(241, 246, 253, 0.94) !important;
+      color: #0f172a !important;
+    }
+    #learnDrawer .learn-subtab.bg-white svg, #learnDrawer .rec-scope-btn.bg-white svg {
+      color: #365314 !important;
+    }
+    #appToast {
+      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .pin-label[data-collided="1"] { display: none; }
     .pin-hit-btn { cursor: pointer; }
@@ -169,11 +455,6 @@
       .pin-hit-btn:hover .pin-label { display: inline-block !important; }
     }
     .pin-hit-btn:focus-visible .pin-label { display: inline-block !important; }
-    .search-dd-item.is-kb-active {
-      background-color: #f7fee7;
-      outline: 2px solid rgba(101, 163, 13, 0.35);
-      outline-offset: -2px;
-    }
     .stage-glass-btn {
       background: rgba(15, 23, 42, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.22);
@@ -188,12 +469,6 @@
       }
     }
     .region-quick-chip { cursor: pointer; }
-    #learnDrawer,
-    #supportDrawer,
-    #passportDrawer { background: rgba(8, 17, 31, 0.42); }
-    body:has(#learnDrawer:not(.hidden), #supportDrawer:not(.hidden), #passportDrawer:not(.hidden)) > :is(header, main, footer) {
-      visibility: hidden;
-    }
     .true-size-stage {
       touch-action: none;
       user-select: none;
@@ -583,6 +858,9 @@
             >日本</div>
           </div>
 
+          <!-- 3D Pinpoint Challenge Game HUD (only visible during active game) -->
+          <div id="geoGameHud" class="hidden absolute top-14 left-3 right-3 z-30 pointer-events-auto"></div>
+
           <!-- Top-Right: Unified Segmented Map/Satellite Glass Pill -->
           <div class="absolute top-3 right-3 z-20 pointer-events-none">
             <button
@@ -734,35 +1012,65 @@
 
       <!-- Consolidated Action Toolbar + 4-Metric Bento + True-Size + Detail Card -->
       <div id="detailCardShell" class="bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <div id="locationControlBar" class="relative z-30 p-3 sm:px-5 sm:py-3 border-b border-slate-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
-          <div class="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+        <div id="locationControlBar" class="relative z-30 p-3 sm:px-5 sm:py-3 border-b border-slate-100 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               id="quickAntipodeBtn"
               aria-pressed="false"
-              class="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-[11px] sm:text-xs font-bold text-amber-200 transition shadow-2xs whitespace-nowrap cursor-pointer"
+              class="inline-flex items-center justify-center gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-400/50 text-[11px] sm:text-xs font-bold text-amber-200 transition shadow-2xs whitespace-nowrap cursor-pointer"
             >
               <i data-lucide="orbit" id="quickAntipodeIcon" class="w-3.5 h-3.5 shrink-0 text-amber-300" stroke-width="1.9" aria-hidden="true"></i>
-              <span id="quickAntipodeLabel" class="truncate">地球の裏側（対蹠点）</span>
+              <span id="quickAntipodeLabel" class="truncate">地球の裏側</span>
+            </button>
+
+            <button
+              type="button"
+              id="startGeoGameBtn"
+              class="inline-flex items-center justify-center gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-300/45 text-[11px] sm:text-xs font-bold text-sky-100 transition whitespace-nowrap cursor-pointer"
+            >
+              <i data-lucide="crosshair" class="w-3.5 h-3.5 shrink-0 text-sky-300" stroke-width="2" aria-hidden="true"></i>
+              <span>3D場所当て</span>
             </button>
 
             <button
               type="button"
               id="openFlagQuizBtn"
               aria-controls="learnDrawer"
-              class="inline-flex items-center justify-center sm:justify-start gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-[11px] sm:text-xs font-bold text-lime-950 transition whitespace-nowrap cursor-pointer"
+              class="inline-flex items-center justify-center gap-1.5 min-h-9 px-2.5 sm:px-3 py-1.5 rounded-xl bg-lime-50 hover:bg-lime-100 border border-lime-300 text-[11px] sm:text-xs font-bold text-lime-950 transition whitespace-nowrap cursor-pointer"
             >
               <i data-lucide="flag" class="w-3.5 h-3.5 shrink-0 text-lime-700" stroke-width="1.8" aria-hidden="true"></i>
               <span class="truncate">国旗・形クイズ</span>
             </button>
+
+            <div class="flex items-center gap-1 ml-auto">
+              <button
+                type="button"
+                id="copyShareUrlBtn"
+                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-600 transition whitespace-nowrap cursor-pointer"
+                title="この表示状態のURLをコピー"
+              >
+                <i data-lucide="link-2" class="w-3.5 h-3.5" stroke-width="1.9"></i>
+                <span class="hidden sm:inline">共有</span>
+              </button>
+              <button
+                type="button"
+                id="exportShareCardBtn"
+                class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 text-[11px] font-semibold text-amber-900 transition whitespace-nowrap cursor-pointer"
+                title="現在の3D地球儀を図解カードPNGで保存"
+              >
+                <i data-lucide="image-down" class="w-3.5 h-3.5" stroke-width="1.9"></i>
+                <span class="hidden sm:inline">図解保存</span>
+              </button>
+            </div>
           </div>
 
-          <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:ml-auto relative">
+          <div class="flex items-center justify-between gap-1.5 relative">
             <span
               id="mobilePlaceMetaChip"
               class="sm:hidden inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 truncate max-w-[140px] cursor-default"
             >国・地域 · アジア</span>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 ml-auto">
             <button
               type="button"
               id="toggleGlobeLinesBtn"
@@ -894,8 +1202,9 @@
 
   <footer class="space-footer border-t mt-4 py-4 px-4 text-center text-[11px] space-y-1">
     <div>出典：ベクター国境 Natural Earth (1:50m) ・ 衛星地形 NASA Blue Marble</div>
-    <div>完全無料・広告なし 地理学習Webアプリ｜<button type="button" id="footerSupportBtn" class="underline hover:text-slate-800 transition">このアプリについて・応援と注意点</button>｜<a href="#top" id="footerTopLink" class="underline hover:text-slate-800 transition">最上部へ戻る</a></div>
+    <div>完全無料・広告なし 地理学習Webアプリ｜<button type="button" id="pwaInstallBtn" class="hidden underline font-bold text-lime-300 mr-1 cursor-pointer">ホーム画面に追加</button><button type="button" id="footerSupportBtn" class="underline hover:text-slate-800 transition cursor-pointer">このアプリについて・応援と注意点</button>｜<a href="#top" id="footerTopLink" class="underline hover:text-slate-800 transition">最上部へ戻る</a></div>
   </footer>
+  <div id="appToast" role="status" aria-live="polite" class="pointer-events-none opacity-0 translate-y-2 fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] px-4 py-2 rounded-full bg-slate-900/95 border border-amber-300/45 text-xs font-bold text-slate-100 shadow-2xl whitespace-nowrap"></div>
 
   <!-- ============================================================
        DEDICATED SUPPORT, APP GUIDE & NOTICES PAGE (8pt Grid & Line-Rail Aligned)
@@ -1400,15 +1709,64 @@
       findFeatureForItem,
       formatArea,
       getCountryEnvelope,
+      getEnglishCountryName,
+      getJapanLocalKmRings,
       loadCountryShapes,
       resolveCountryMark,
       shapeSvg,
       shapesReady
     } from './js/country_shapes.js';
-    import { COUNTRIES_50, MAP_ID_TO_C50 } from './js/countries_50.js';
+    import { COUNTRIES_50, MAP_ID_TO_C50, playGeoSound } from './js/countries_50.js';
     import { createQuiz50Controller } from './js/quiz_50_ui.js';
     import { JAPAN_RECORD_CATS, JAPAN_RECORDS, RECORD_CATS, RECORDS, formatRecordValue } from './data/records_data.js';
     import { RecordsStage } from './js/records_3d.js';
+    import { createGeoChallenge3D } from './js/geo_challenge_3d.js';
+    import { buildShareUrl, exportInfographicPng, parseDeepLinkParams, syncDeepLinkUrl } from './js/share_card.js';
+    import { extractReadingMeta, initPwaInstall, isSpeaking, speakLessonText, speakPlaceName, stopSpeaking } from './js/speech_pwa.js';
+
+    const SOLAR_SEASONS = {
+      realtime: { label: '現在', decl: null },
+      equinox: { label: '春・秋分', decl: 0 },
+      summer: { label: '夏至', decl: 23.44 },
+      winter: { label: '冬至', decl: -23.44 }
+    };
+
+    function getRealtimeSolarDeclinationDeg(date = new Date()) {
+      const start = new Date(Date.UTC(date.getUTCFullYear(), 0, 0));
+      const dayOfYear = Math.floor((date - start) / 86400000);
+      return Number((-23.44 * Math.cos(((2 * Math.PI) / 365) * (dayOfYear + 10))).toFixed(2));
+    }
+
+    function getCurrentSolarDeclinationDeg() {
+      const cfg = SOLAR_SEASONS[state.solarSeason];
+      if (cfg && typeof cfg.decl === 'number') return cfg.decl;
+      return getRealtimeSolarDeclinationDeg();
+    }
+
+    function getSolarNoonInfo(latDeg, declDeg) {
+      const elev = Math.max(-90, Math.min(90, 90 - Math.abs(latDeg - declDeg)));
+      let polarStatus = '';
+      if (latDeg * declDeg > 0 && Math.abs(latDeg) >= 90 - Math.abs(declDeg)) {
+        polarStatus = '白夜圏（一日中太陽が沈まない）';
+      } else if (latDeg * declDeg < 0 && Math.abs(latDeg) >= 90 - Math.abs(declDeg)) {
+        polarStatus = '極夜圏（一日中太陽が昇らない）';
+      }
+      return { elevDeg: elev, polarStatus };
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('appToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
 
     const JAPAN_AREA_KM2 = 377975;
 
@@ -1421,7 +1779,7 @@
       const c50 = MAP_ID_TO_C50[item.id];
       const { totalKm2 } = featureStats(feat);
       const mark = resolveCountryMark(item, feat);
-      const svg = shapeSvg(feat, { size: 168, mark, boxes: c50?.boxes });
+      const svg = shapeSvg(feat, { size: 168, mark, boxes: c50?.boxes, fill: '#84cc16', stroke: '#d9f99d' });
       if (!svg) return '';
       const ratio = totalKm2 / JAPAN_AREA_KM2;
       const ratioText = item.id === 'jp'
@@ -1479,10 +1837,10 @@
                     <path d="${ts.japanPath}" fill="#f43f5e" fill-opacity="0.62" stroke="#9f1239" stroke-width="1.3" stroke-linejoin="round" fill-rule="evenodd" />
                   </g>
                   <g transform="translate(12, ${ts.height - 16})">
-                    <line x1="0" y1="0" x2="${Math.max(24, ts.scaleBarPx)}" y2="0" stroke="#334155" stroke-width="2" />
-                    <line x1="0" y1="-4" x2="0" y2="4" stroke="#334155" stroke-width="1.5" />
-                    <line x1="${Math.max(24, ts.scaleBarPx)}" y1="-4" x2="${Math.max(24, ts.scaleBarPx)}" y2="4" stroke="#334155" stroke-width="1.5" />
-                    <text x="0" y="-6" font-size="10" font-weight="700" fill="#334155">実寸 ${ts.scaleBarKm.toLocaleString()} km</text>
+                    <line x1="0" y1="0" x2="${Math.max(24, ts.scaleBarPx)}" y2="0" stroke="#cbd5e1" stroke-width="2" />
+                    <line x1="0" y1="-4" x2="0" y2="4" stroke="#cbd5e1" stroke-width="1.5" />
+                    <line x1="${Math.max(24, ts.scaleBarPx)}" y1="-4" x2="${Math.max(24, ts.scaleBarPx)}" y2="4" stroke="#cbd5e1" stroke-width="1.5" />
+                    <text x="0" y="-6" font-size="10" font-weight="700" fill="#cbd5e1">実寸 ${ts.scaleBarKm.toLocaleString()} km</text>
                   </g>
                 </svg>
               </div>
@@ -1498,6 +1856,50 @@
           `;
         }
       }
+
+      const mercStretch = (1 / Math.max(0.10, Math.cos((state.mercatorLat * Math.PI) / 180))).toFixed(2);
+      const mercPresets = [
+        { label: '赤道 0°', lat: 0, lon: 138 },
+        { label: '日本 36°N', lat: 36, lon: 138 },
+        { label: '欧州 50°N', lat: 50, lon: 10 },
+        { label: 'グリーンランド 72°N', lat: 72, lon: -42 }
+      ];
+      const mercator3dHtml = state.mercator3dOpen ? `
+        <div class="col-span-2 mt-1 rounded-xl bg-white border border-rose-300/60 p-3 space-y-2.5 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500 border border-rose-200"></span>
+              <span>3D地球儀 ＆ 3D平面図に「日本」を同時投影</span>
+            </div>
+            <button type="button" id="mercatorSwitchModeBtn" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-200 text-[11px] font-bold transition cursor-pointer">
+              ${state.mainMode === 'desk3d' ? '3D地球儀で見る' : '3D平面図で見る'}
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${mercPresets.map(p => `<button type="button" data-merc-lat="${p.lat}" data-merc-lon="${p.lon}" class="px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer border ${
+              Math.round(state.mercatorLat) === p.lat
+                ? 'bg-rose-600 text-white border-rose-400'
+                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-rose-50'
+            }">${p.label}</button>`).join('')}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px] text-slate-600">
+            <label class="flex items-center gap-2">
+              <span class="shrink-0 font-semibold w-12">緯度</span>
+              <input id="mercatorLatSlider" type="range" min="-75" max="75" step="1" value="${Math.round(state.mercatorLat)}" class="flex-1 accent-rose-500 h-1.5 cursor-pointer" />
+              <span id="mercatorLatVal" class="w-14 text-right font-mono font-bold text-slate-800 tabular-nums">${state.mercatorLat >= 0 ? `北緯${Math.round(state.mercatorLat)}°` : `南緯${Math.abs(Math.round(state.mercatorLat))}°`}</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <span class="shrink-0 font-semibold w-12">回転</span>
+              <input id="mercatorRotSlider" type="range" min="-180" max="180" step="1" value="${Math.round(state.mercatorRot)}" class="flex-1 accent-amber-500 h-1.5 cursor-pointer" />
+              <span id="mercatorRotVal" class="w-10 text-right font-mono font-bold text-slate-800 tabular-nums">${Math.round(state.mercatorRot)}°</span>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pt-1 border-t border-slate-100">
+            <span class="text-slate-600">緯度方向の横引き伸ばし倍率（正距円筒/メルカトル目安）</span>
+            <span id="mercatorStretchVal" class="font-extrabold text-amber-300 tabular-nums">約 ${mercStretch} 倍</span>
+          </div>
+        </div>
+      ` : '';
 
       return `
         <div class="mt-4 rounded-xl border border-lime-200 bg-lime-50/60 p-3.5 sm:p-5 grid grid-cols-[120px_1fr] sm:grid-cols-[156px_1fr] gap-3.5 sm:gap-5 items-center text-left">
@@ -1517,8 +1919,8 @@
               </div>
             </div>
             <div class="text-xs sm:text-[13px] font-medium text-lime-950 leading-snug">${ratioText}</div>
-            ${canOverlay ? `
-              <div class="pt-0.5">
+            <div class="pt-0.5 flex flex-wrap items-center gap-1.5">
+              ${canOverlay ? `
                 <button type="button" id="toggleTrueSizeBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-2xs cursor-pointer ${
                   state.trueSizeOpen
                     ? 'bg-rose-600 hover:bg-rose-700 text-white'
@@ -1527,10 +1929,19 @@
                   <i data-lucide="layers" class="w-3.5 h-3.5 shrink-0" stroke-width="2"></i>
                   <span>${state.trueSizeOpen ? '実寸重ね比べを閉じる' : (isJapan ? '世界の国と実寸で重ねて比べる' : '日本と実寸で重ねて比べる')}</span>
                 </button>
-              </div>
-            ` : ''}
+              ` : ''}
+              <button type="button" id="toggle3dJapanProjectBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold transition shadow-2xs cursor-pointer border ${
+                state.mercator3dOpen
+                  ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-400'
+                  : 'bg-slate-900 hover:bg-slate-800 text-amber-200 border-amber-400/45'
+              }">
+                <i data-lucide="globe-2" class="w-3.5 h-3.5 shrink-0" stroke-width="2"></i>
+                <span>${state.mercator3dOpen ? '3D歪み比較を閉じる' : '3D球体・平面で歪みを比較'}</span>
+              </button>
+            </div>
           </div>
           ${trueSizeHtml}
+          ${mercator3dHtml}
           <p class="col-span-2 pt-2.5 border-t border-lime-200/70 text-[11px] text-slate-600 leading-relaxed flex items-start sm:items-center gap-1.5">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-600 border border-white shadow-sm shrink-0 mt-1 sm:mt-0"></span>
             <span><strong>赤い点</strong>は${c50?.capital ? `首都（${c50.capital}）` : 'この国の中心'}の位置です（海外領土を除いた本土シルエット）。</span>
@@ -1546,11 +1957,12 @@
           const parsed = JSON.parse(raw);
           return {
             visitedIds: Array.isArray(parsed.visitedIds) ? parsed.visitedIds : ['jp'],
-            visitedCountries50: Array.isArray(parsed.visitedCountries50) ? parsed.visitedCountries50 : ['jp']
+            visitedCountries50: Array.isArray(parsed.visitedCountries50) ? parsed.visitedCountries50 : ['jp'],
+            bestChallengeScore: typeof parsed.bestChallengeScore === 'number' ? parsed.bestChallengeScore : 0
           };
         }
       } catch (_) {}
-      return { visitedIds: ['jp'], visitedCountries50: ['jp'] };
+      return { visitedIds: ['jp'], visitedCountries50: ['jp'], bestChallengeScore: 0 };
     }
     const passport = loadPassport();
     function savePassport() {
@@ -1590,6 +2002,12 @@
       antipodeMode: false,
       trueSizeOpen: false,
       trueSizeCompareId: 'us',
+      solarSeason: 'realtime',
+      solarPlaying: false,
+      mercator3dOpen: false,
+      mercatorLat: 36,
+      mercatorLon: 138,
+      mercatorRot: 0,
       searchKbIdx: -1,
       parentCountryId: 'jp',
       isBottomSheetOpen: false,
@@ -1606,6 +2024,21 @@
 
     let stage3d = null;
     let quiz50Ctrl = null;
+    let geoChallenge = null;
+    let solarTimer = null;
+    let deepLinkReady = false;
+
+    function stopSolarPlayback() {
+      if (solarTimer) {
+        clearInterval(solarTimer);
+        solarTimer = null;
+      }
+      if (state.solarPlaying) {
+        state.solarPlaying = false;
+        const playBtn = document.getElementById('playSolarDayBtn');
+        if (playBtn) playBtn.textContent = '24h早送り再生';
+      }
+    }
 
     const TEX_CYCLE = [
       { key: 'vector4k', label: '地図' },
@@ -1645,13 +2078,13 @@
 
     function categoryMeta(cat) {
       switch (cat) {
-        case 'country': return { label: '国・地域', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
-        case 'city': return { label: '都市', cls: 'bg-rose-50 text-rose-800 border-rose-200' };
-        case 'lake': return { label: '湖', cls: 'bg-cyan-50 text-cyan-800 border-cyan-200' };
-        case 'island': return { label: '島・諸島', cls: 'bg-teal-50 text-teal-800 border-teal-200' };
-        case 'ocean': return { label: '海・海峡', cls: 'bg-sky-50 text-sky-800 border-sky-200' };
-        case 'landform': return { label: '地形・山脈', cls: 'bg-lime-50 text-lime-800 border-lime-200' };
-        case 'feature': return { label: '地図の仕組み', cls: 'bg-amber-50 text-amber-800 border-amber-200' };
+        case 'country': return { label: '国・地域', cls: 'cat-pill-country' };
+        case 'city': return { label: '都市', cls: 'cat-pill-city' };
+        case 'lake': return { label: '湖', cls: 'cat-pill-water' };
+        case 'island': return { label: '島・諸島', cls: 'cat-pill-water' };
+        case 'ocean': return { label: '海・海峡', cls: 'cat-pill-water' };
+        case 'landform': return { label: '地形・山脈', cls: 'cat-pill-land' };
+        case 'feature': return { label: '地図の仕組み', cls: 'cat-pill-feature' };
         default: return { label: 'その他', cls: 'bg-slate-50 text-slate-700 border-slate-200' };
       }
     }
@@ -1781,16 +2214,16 @@
         const a = i * 30;
         const len = i % 3 === 0 ? 5 : 3;
         const sw = i % 3 === 0 ? 1.8 : 1;
-        ticks += `<line x1="40" y1="6" x2="40" y2="${6 + len}" stroke="#64748b" stroke-width="${sw}" transform="rotate(${a} 40 40)" />`;
+        ticks += `<line x1="40" y1="6" x2="40" y2="${6 + len}" stroke="#9fb3c8" stroke-width="${sw}" transform="rotate(${a} 40 40)" />`;
       }
       return `
         <svg viewBox="0 0 80 80" class="w-14 h-14 shrink-0" aria-label="現地時刻のアナログ時計">
-          <circle cx="40" cy="40" r="36" fill="#fffbeb" stroke="#b45309" stroke-width="2.5" />
-          <circle cx="40" cy="40" r="32" fill="none" stroke="#fde68a" stroke-width="1" />
+          <circle cx="40" cy="40" r="36" fill="#0f1d32" stroke="#fbbf24" stroke-width="2.2" />
+          <circle cx="40" cy="40" r="32" fill="none" stroke="rgba(251,191,36,0.35)" stroke-width="1" />
           ${ticks}
-          <line x1="40" y1="40" x2="40" y2="21" stroke="#1e293b" stroke-width="3" stroke-linecap="round" transform="rotate(${hourAngle} 40 40)" />
-          <line x1="40" y1="40" x2="40" y2="14" stroke="#3f6212" stroke-width="2" stroke-linecap="round" transform="rotate(${minAngle} 40 40)" />
-          <circle cx="40" cy="40" r="3" fill="#b45309" />
+          <line x1="40" y1="40" x2="40" y2="21" stroke="#f8fafc" stroke-width="3" stroke-linecap="round" transform="rotate(${hourAngle} 40 40)" />
+          <line x1="40" y1="40" x2="40" y2="14" stroke="#a3e635" stroke-width="2" stroke-linecap="round" transform="rotate(${minAngle} 40 40)" />
+          <circle cx="40" cy="40" r="3" fill="#fbbf24" />
         </svg>
       `;
     }
@@ -1800,20 +2233,20 @@
       const isCenter = angle === null || angle === undefined;
       return `
         <svg viewBox="0 0 96 96" class="w-16 h-16 shrink-0" aria-label="${originName}からの方位コンパス">
-          <circle cx="48" cy="48" r="42" fill="#f0fdf4" stroke="#3f6212" stroke-width="2" />
-          <circle cx="48" cy="48" r="28" fill="none" stroke="#bbf7d0" stroke-width="1" stroke-dasharray="2 2" />
-          <line x1="48" y1="10" x2="48" y2="86" stroke="#dcfce7" stroke-width="1" />
-          <line x1="10" y1="48" x2="86" y2="48" stroke="#dcfce7" stroke-width="1" />
-          <text x="48" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#dc2626">北</text>
-          <text x="48" y="88" text-anchor="middle" font-size="8" font-weight="600" fill="#475569">南</text>
-          <text x="84" y="51" text-anchor="middle" font-size="8" font-weight="600" fill="#475569">東</text>
-          <text x="12" y="51" text-anchor="middle" font-size="8" font-weight="600" fill="#475569">西</text>
+          <circle cx="48" cy="48" r="42" fill="#0f1d32" stroke="#a3e635" stroke-width="2" />
+          <circle cx="48" cy="48" r="28" fill="none" stroke="rgba(163,230,53,0.3)" stroke-width="1" stroke-dasharray="2 2" />
+          <line x1="48" y1="10" x2="48" y2="86" stroke="rgba(148,184,224,0.22)" stroke-width="1" />
+          <line x1="10" y1="48" x2="86" y2="48" stroke="rgba(148,184,224,0.22)" stroke-width="1" />
+          <text x="48" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#fb7185">北</text>
+          <text x="48" y="88" text-anchor="middle" font-size="8" font-weight="600" fill="#cbd5e1">南</text>
+          <text x="84" y="51" text-anchor="middle" font-size="8" font-weight="600" fill="#cbd5e1">東</text>
+          <text x="12" y="51" text-anchor="middle" font-size="8" font-weight="600" fill="#cbd5e1">西</text>
           ${isCenter
-            ? `<circle cx="48" cy="48" r="6" fill="#dc2626" /><circle cx="48" cy="48" r="11" fill="none" stroke="#dc2626" stroke-width="1.5" />`
+            ? `<circle cx="48" cy="48" r="6" fill="#fb7185" /><circle cx="48" cy="48" r="11" fill="none" stroke="#fb7185" stroke-width="1.5" />`
             : `<g transform="rotate(${angle} 48 48)">
-                <polygon points="48,18 43,48 53,48" fill="#dc2626" />
-                <polygon points="48,74 44,48 52,48" fill="#94a3b8" />
-                <circle cx="48" cy="48" r="3.5" fill="#1e293b" />
+                <polygon points="48,18 43,48 53,48" fill="#fb7185" />
+                <polygon points="48,74 44,48 52,48" fill="#9fb3c8" />
+                <circle cx="48" cy="48" r="3.5" fill="#f8fafc" />
               </g>`
           }
         </svg>
@@ -2446,8 +2879,8 @@
         const active = btn.dataset.mode === state.mainMode;
         btn.setAttribute('aria-pressed', String(active));
         btn.className = active
-          ? 'view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer'
-          : 'view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          ? 'view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-bold bg-white text-slate-950 shadow-sm transition cursor-pointer'
+          : 'view-mode-btn inline-flex items-center gap-1 sm:gap-1.5 shrink-0 whitespace-nowrap px-2 sm:px-3 py-1 sm:py-1.5 rounded-md text-[11px] sm:text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer';
       });
 
       const selected = state.selectedId ? (MAP_ITEMS.find(i => i.id === state.selectedId) || items[0] || null) : null;
@@ -2488,7 +2921,7 @@
       if (stage3d) {
         stage3d.setActive(true);
         stage3d.setStageMode(state.mainMode);
-        stage3d.setJstHours(getBaseJstMinutes() / 60);
+        stage3d.setJstHours(getBaseJstMinutes() / 60, getCurrentSolarDeclinationDeg());
         stage3d.updateSelection({
           selectedItem: selected,
           selectedFeature,
@@ -2501,6 +2934,17 @@
           showSubPins,
           shouldFly
         });
+        if (state.mercator3dOpen && shapesReady()) {
+          stage3d.setMercatorCompareOverlay({
+            enabled: true,
+            lat: state.mercatorLat,
+            lon: state.mercatorLon,
+            rotDeg: state.mercatorRot,
+            jpKmRings: getJapanLocalKmRings()
+          });
+        } else {
+          stage3d.setMercatorCompareOverlay({ enabled: false });
+        }
       }
       // Enrich top-left HUD pill with flag SVG / route badge after stage3d updates its textContent
       const hudEl = document.getElementById('stage3dHud');
@@ -2711,8 +3155,30 @@
         originName: originLabel
       });
       const activeLearnBody = know[state.learnLevel] || know.kids;
+      const readingMeta = extractReadingMeta(item, shapesReady() ? getEnglishCountryName(item) : '');
+      const curDecl = getCurrentSolarDeclinationDeg();
+      const solarInfo = getSolarNoonInfo(selGeo.lat, curDecl);
+      const seasonDeclLabel = `赤緯 ${curDecl >= 0 ? '+' : ''}${curDecl.toFixed(1)}°`;
+      const seasonBtnsHtml = Object.entries(SOLAR_SEASONS).map(([sid, scfg]) => {
+        const act = state.solarSeason === sid;
+        return `<button type="button" class="season-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition cursor-pointer ${act ? 'is-active shadow-sm' : 'hover:bg-white/10'}" data-season="${sid}">${scfg.label}</button>`;
+      }).join('');
 
       panel.innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-2.5 pb-3 mb-3 border-b border-slate-100 text-left">
+          <div class="min-w-0">
+            ${readingMeta.furigana ? `<div class="text-[11px] font-semibold text-slate-500 leading-tight mb-0.5">${readingMeta.furigana}</div>` : ''}
+            <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">${item.name}</h2>
+              ${readingMeta.englishName ? `<span class="text-xs sm:text-sm font-semibold text-amber-300/95 tracking-wide">${readingMeta.englishName}</span>` : ''}
+            </div>
+          </div>
+          <button type="button" id="speakNameBtn" class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-50 hover:bg-lime-50 border border-slate-200 text-[11px] font-bold text-slate-700 transition cursor-pointer" title="日本語と英語で発音を聞く">
+            <i data-lucide="volume-2" class="w-3.5 h-3.5 text-lime-700" stroke-width="2"></i>
+            <span>発音</span>
+          </button>
+        </div>
+
         ${bentoStripHtml}
 
         <div class="pb-3 border-b border-slate-100 text-left">
@@ -2727,14 +3193,20 @@
         <!-- 3-Tier Learning Module: 日本から見た世界の学び (小学生 / 中高・地理 / 大人・教養) -->
         <div id="learnBlock" class="mt-5 rounded-xl bg-slate-50 border border-slate-200/90 p-4 sm:p-5 flex flex-col gap-3 text-left">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
-              <i data-lucide="book-open" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
-              <span>日本から見た学び</span>
+            <div class="flex items-center gap-2">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                <i data-lucide="book-open" class="w-4 h-4 text-lime-700" stroke-width="1.75"></i>
+                <span>日本から見た学び</span>
+              </div>
+              <button type="button" id="speakLessonBtn" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-slate-200 text-[10px] font-bold text-slate-700 hover:bg-lime-50 transition cursor-pointer" title="解説文を音声で読み上げる">
+                <i data-lucide="volume-2" class="w-3 h-3 text-lime-700" stroke-width="2"></i>
+                <span id="speakLessonLabel">解説をよむ</span>
+              </button>
             </div>
             <div class="flex items-center gap-1 bg-slate-200/75 p-0.5 rounded-lg" id="learnLevelTabs">
-              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${state.learnLevel === 'kids' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="kids">小学生</button>
-              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${state.learnLevel === 'student' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="student">中高・地理</button>
-              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${state.learnLevel === 'adult' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="adult">大人・教養</button>
+              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${state.learnLevel === 'kids' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="kids">小学生</button>
+              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${state.learnLevel === 'student' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="student">中高・地理</button>
+              <button type="button" class="learn-lvl-btn px-2.5 py-1 rounded-md text-[11px] font-semibold transition cursor-pointer ${state.learnLevel === 'adult' ? 'bg-white text-lime-900 shadow-sm' : 'text-slate-600'}" data-level="adult">大人・教養</button>
             </div>
           </div>
           <p id="learnBodyText" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed">${activeLearnBody}</p>
@@ -2761,12 +3233,19 @@
                 <div id="jstTimeSubText" class="text-[10px] text-slate-500 mt-0.5">日本時刻: ${jstTime.text}${state.jstHourOffset !== null ? '（手動調整中）' : ''}</div>
               </div>
             </div>
-            <div class="mt-3 pt-2.5 border-t border-amber-200/70">
+            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-amber-200/70">
+              <div class="inline-flex items-center gap-0.5 bg-slate-200/75 p-0.5 rounded-lg" id="solarSeasonTabs">${seasonBtnsHtml}</div>
+              <button type="button" id="playSolarDayBtn" class="px-2 py-1 rounded-md bg-slate-900 hover:bg-slate-800 border border-amber-400/45 text-[10px] font-bold text-amber-200 transition cursor-pointer whitespace-nowrap">${state.solarPlaying ? '停止' : '24h早送り再生'}</button>
+            </div>
+            <div id="solarNoonBadge" class="mt-2 text-[10px] text-amber-900 leading-relaxed tabular-nums">
+              南中高度 約${solarInfo.elevDeg.toFixed(1)}° · ${seasonDeclLabel}${solarInfo.polarStatus ? ` ・ <strong class="text-rose-200">${solarInfo.polarStatus}</strong>` : ''}
+            </div>
+            <div class="mt-2 pt-2 border-t border-amber-200/70">
               <div class="flex items-center justify-between text-[10px] text-amber-900 mb-1">
                 <span>日本時間で昼夜を動かす</span>
-                <button type="button" id="resetTimeBtn" class="underline font-semibold hover:text-amber-700">${state.jstHourOffset !== null ? '現在時刻に戻す' : '現在時刻'}</button>
+                <button type="button" id="resetTimeBtn" class="underline font-semibold hover:text-amber-700 cursor-pointer">${state.jstHourOffset !== null ? '現在時刻に戻す' : '現在時刻'}</button>
               </div>
-              <input id="jstSlider" type="range" min="0" max="23.75" step="0.25" value="${currentSliderVal}" class="w-full accent-amber-600 cursor-pointer h-1.5" />
+              <input id="jstSlider" type="range" min="0" max="23.75" step="0.25" value="${currentSliderVal}" class="w-full accent-amber-500 cursor-pointer h-1.5" />
             </div>
           </div>
 
@@ -2849,6 +3328,7 @@
         const jstSubEl = document.getElementById('jstTimeSubText');
         const resetBtnEl = document.getElementById('resetTimeBtn');
         const sliderEl = document.getElementById('jstSlider');
+        const noonEl = document.getElementById('solarNoonBadge');
         if (clockWrap) clockWrap.innerHTML = buildClockSvg(nextLocal.hh, nextLocal.mm);
         if (timeTextEl) {
           timeTextEl.innerHTML = `${nextLocal.text} <span class="text-xs font-semibold text-amber-800 ml-1">${nextLocal.dayTag}</span>`;
@@ -2859,20 +3339,90 @@
         if (resetBtnEl) {
           resetBtnEl.textContent = state.jstHourOffset !== null ? '現在時刻に戻す' : '現在時刻';
         }
-        if (sliderEl && state.jstHourOffset === null) {
+        if (sliderEl) {
           sliderEl.value = (getBaseJstMinutes() / 60).toFixed(2);
+        }
+        if (noonEl) {
+          const dDeg = getCurrentSolarDeclinationDeg();
+          const sInfo = getSolarNoonInfo(selGeo.lat, dDeg);
+          const dLabel = `赤緯 ${dDeg >= 0 ? '+' : ''}${dDeg.toFixed(1)}°`;
+          noonEl.innerHTML = `南中高度 約${sInfo.elevDeg.toFixed(1)}° · ${dLabel}${sInfo.polarStatus ? ` ・ <strong class="text-rose-200">${sInfo.polarStatus}</strong>` : ''}`;
         }
       };
 
+      document.getElementById('speakNameBtn')?.addEventListener('click', () => {
+        if (isSpeaking()) {
+          stopSpeaking();
+          showToast('読み上げを停止しました');
+          return;
+        }
+        const ok = speakPlaceName(item, readingMeta.englishName);
+        if (!ok) showToast('お使いのブラウザは音声読み上げに未対応です');
+      });
+
+      document.getElementById('speakLessonBtn')?.addEventListener('click', () => {
+        const lbl = document.getElementById('speakLessonLabel');
+        if (isSpeaking()) {
+          stopSpeaking();
+          if (lbl) lbl.textContent = '解説をよむ';
+          return;
+        }
+        const bodyTxt = document.getElementById('learnBodyText')?.textContent || activeLearnBody;
+        if (lbl) lbl.textContent = '停止';
+        const ok = speakLessonText(bodyTxt, () => {
+          const curLbl = document.getElementById('speakLessonLabel');
+          if (curLbl) curLbl.textContent = '解説をよむ';
+        });
+        if (!ok) {
+          if (lbl) lbl.textContent = '解説をよむ';
+          showToast('お使いのブラウザは音声読み上げに未対応です');
+        }
+      });
+
+      panel.querySelectorAll('.season-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.solarSeason = btn.dataset.season;
+          panel.querySelectorAll('.season-btn').forEach(b => {
+            b.classList.toggle('is-active', b.dataset.season === state.solarSeason);
+            b.classList.toggle('shadow-sm', b.dataset.season === state.solarSeason);
+          });
+          if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60, getCurrentSolarDeclinationDeg());
+          syncTimeWidgetInPlace();
+          if (deepLinkReady) syncDeepLinkUrl(state, stage3d?.texStyle || 'vector4k');
+        });
+      });
+
+      document.getElementById('playSolarDayBtn')?.addEventListener('click', (e) => {
+        const btn = e.currentTarget;
+        if (state.solarPlaying) {
+          stopSolarPlayback();
+          return;
+        }
+        state.solarPlaying = true;
+        btn.textContent = '停止';
+        if (state.jstHourOffset === null) state.jstHourOffset = getBaseJstMinutes() / 60;
+        solarTimer = setInterval(() => {
+          if (!document.getElementById('jstSlider')) {
+            stopSolarPlayback();
+            return;
+          }
+          state.jstHourOffset = (state.jstHourOffset + 0.25) % 24;
+          if (stage3d) stage3d.setJstHours(state.jstHourOffset, getCurrentSolarDeclinationDeg());
+          syncTimeWidgetInPlace();
+        }, 90);
+      });
+
       document.getElementById('jstSlider').addEventListener('input', (e) => {
+        stopSolarPlayback();
         state.jstHourOffset = parseFloat(e.target.value);
-        if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60);
+        if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60, getCurrentSolarDeclinationDeg());
         syncTimeWidgetInPlace();
       });
 
       document.getElementById('resetTimeBtn').addEventListener('click', () => {
+        stopSolarPlayback();
         state.jstHourOffset = null;
-        if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60);
+        if (stage3d) stage3d.setJstHours(getBaseJstMinutes() / 60, getCurrentSolarDeclinationDeg());
         syncTimeWidgetInPlace();
       });
 
@@ -2902,11 +3452,79 @@
       // True Size Overlay toggle + Japan preset switcher + pointer drag & rotation
       document.getElementById('toggleTrueSizeBtn')?.addEventListener('click', () => {
         state.trueSizeOpen = !state.trueSizeOpen;
+        if (deepLinkReady) syncDeepLinkUrl(state, stage3d?.texStyle || 'vector4k');
         renderDetailPanel();
+      });
+      // 3D Mercator Distortion Lab (simultaneous globe + desk3d Japan projection)
+      const syncMercator3dOverlay = () => {
+        if (!stage3d) return;
+        if (state.mercator3dOpen && shapesReady()) {
+          stage3d.setMercatorCompareOverlay({
+            enabled: true,
+            lat: state.mercatorLat,
+            lon: state.mercatorLon,
+            rotDeg: state.mercatorRot,
+            jpKmRings: getJapanLocalKmRings()
+          });
+        } else {
+          stage3d.setMercatorCompareOverlay({ enabled: false });
+        }
+      };
+      const syncMercatorReadout = () => {
+        const latValEl = document.getElementById('mercatorLatVal');
+        const rotValEl = document.getElementById('mercatorRotVal');
+        const stretchEl = document.getElementById('mercatorStretchVal');
+        const latRounded = Math.round(state.mercatorLat);
+        if (latValEl) latValEl.textContent = latRounded >= 0 ? `北緯${latRounded}°` : `南緯${Math.abs(latRounded)}°`;
+        if (rotValEl) rotValEl.textContent = `${Math.round(state.mercatorRot)}°`;
+        if (stretchEl) {
+          const factor = (1 / Math.max(0.10, Math.cos((state.mercatorLat * Math.PI) / 180))).toFixed(2);
+          stretchEl.textContent = `約 ${factor} 倍`;
+        }
+      };
+      document.getElementById('toggle3dJapanProjectBtn')?.addEventListener('click', () => {
+        state.mercator3dOpen = !state.mercator3dOpen;
+        if (state.mercator3dOpen && item.id !== 'jp') {
+          state.mercatorLat = Math.max(-75, Math.min(75, Math.round(selGeo.lat)));
+          state.mercatorLon = selGeo.lon;
+        }
+        syncMercator3dOverlay();
+        renderDetailPanel();
+        if (state.mercator3dOpen && stage3d && state.mainMode === 'globe') {
+          stage3d.flyToLatLon(state.mercatorLat, state.mercatorLon);
+        }
+      });
+      document.getElementById('mercatorSwitchModeBtn')?.addEventListener('click', () => {
+        state.mainMode = state.mainMode === 'desk3d' ? 'globe' : 'desk3d';
+        updateAll({ shouldFly: true });
+        syncMercator3dOverlay();
+        scrollToViewerTop();
+      });
+      panel.querySelectorAll('[data-merc-lat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.mercatorLat = parseFloat(btn.dataset.mercLat) || 0;
+          state.mercatorLon = parseFloat(btn.dataset.mercLon) || 138;
+          syncMercator3dOverlay();
+          renderDetailPanel();
+          if (stage3d && state.mainMode === 'globe') {
+            stage3d.flyToLatLon(state.mercatorLat, state.mercatorLon);
+          }
+        });
+      });
+      document.getElementById('mercatorLatSlider')?.addEventListener('input', (e) => {
+        state.mercatorLat = parseFloat(e.target.value) || 0;
+        syncMercator3dOverlay();
+        syncMercatorReadout();
+      });
+      document.getElementById('mercatorRotSlider')?.addEventListener('input', (e) => {
+        state.mercatorRot = parseFloat(e.target.value) || 0;
+        syncMercator3dOverlay();
+        syncMercatorReadout();
       });
       panel.querySelectorAll('[data-ts-preset]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.trueSizeCompareId = btn.dataset.tsPreset;
+          if (deepLinkReady) syncDeepLinkUrl(state, stage3d?.texStyle || 'vector4k');
           renderDetailPanel();
         });
       });
@@ -3060,6 +3678,7 @@
       renderViewerMode(items, { shouldFly });
       renderDetailPanel();
       syncSearchBarDisplay();
+      if (deepLinkReady) syncDeepLinkUrl(state, stage3d?.texStyle || 'vector4k');
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3095,7 +3714,7 @@
           hoverHud.style.opacity = '1';
         },
         onPinTap: (tappedItem) => {
-          if (!tappedItem) return;
+          if (!tappedItem || geoChallenge?.isActive()) return;
           state.selectedId = tappedItem.id;
           if (tappedItem.category === 'country') {
             state.parentCountryId = tappedItem.id;
@@ -3114,6 +3733,7 @@
           if (window.lucide) lucide.createIcons();
         },
         onReversePick: ({ sheet, x, y, lat, lon }) => {
+          if (geoChallenge?.handleGlobeTap({ lat, lon })) return;
           state.reversePoint = { sheet, x, y, lat, lon, source: '3d' };
           state.activeThemeId = null;
           const nearby = getFilteredItems();
@@ -3159,6 +3779,9 @@
       let learnOpener = null;
 
       function openLearnView(opener) {
+        stopSpeaking();
+        stopSolarPlayback();
+        if (geoChallenge?.isActive()) geoChallenge.stop();
         learnOpener = opener;
         filterDrawer.classList.add('hidden');
         filterBtn.setAttribute('aria-expanded', 'false');
@@ -3191,6 +3814,9 @@
       let supportOpener = null;
 
       function openSupportView(event) {
+        stopSpeaking();
+        stopSolarPlayback();
+        if (geoChallenge?.isActive()) geoChallenge.stop();
         supportOpener = event.currentTarget;
         filterDrawer.classList.add('hidden');
         filterBtn.setAttribute('aria-expanded', 'false');
@@ -3274,6 +3900,7 @@
               <div class="text-right">
                 <div class="text-2xl font-extrabold text-slate-900 leading-none">${done50} <span class="text-sm font-semibold text-slate-500">/ ${total50}ヶ国</span></div>
                 <div class="text-[11px] text-slate-500 mt-1">累計訪問スポット: <strong class="text-slate-800">${passport.visitedIds.length}</strong>件</div>
+                ${(passport.bestChallengeScore || 0) > 0 ? `<div class="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-[11px] font-bold text-amber-900 tabular-nums">3D場所当て最高: ${passport.bestChallengeScore.toLocaleString()} pt</div>` : ''}
               </div>
             </div>
             <div class="space-y-1">
@@ -3326,6 +3953,9 @@
       }
 
       function openPassportView(opener) {
+        stopSpeaking();
+        stopSolarPlayback();
+        if (geoChallenge?.isActive()) geoChallenge.stop();
         passportOpener = opener;
         filterDrawer.classList.add('hidden');
         filterBtn.setAttribute('aria-expanded', 'false');
@@ -3398,6 +4028,105 @@
         document.getElementById('viewerCardWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
       };
 
+      stage3d.setMapItems(MAP_ITEMS);
+      initPwaInstall(document.getElementById('pwaInstallBtn'));
+
+      const initialDeepLink = parseDeepLinkParams(MAP_ITEMS);
+      if (initialDeepLink.selectedId) {
+        state.selectedId = initialDeepLink.selectedId;
+        const dSel = MAP_ITEMS.find(i => i.id === state.selectedId);
+        state.parentCountryId = dSel?.category === 'country' ? dSel.id : null;
+      }
+      if (initialDeepLink.originId) state.originId = initialDeepLink.originId;
+      if (initialDeepLink.mainMode) state.mainMode = initialDeepLink.mainMode;
+      if (initialDeepLink.antipodeMode) state.antipodeMode = true;
+      if (initialDeepLink.trueSizeOpen) state.trueSizeOpen = true;
+      if (initialDeepLink.trueSizeCompareId) state.trueSizeCompareId = initialDeepLink.trueSizeCompareId;
+      if (initialDeepLink.solarSeason) state.solarSeason = initialDeepLink.solarSeason;
+      const deferredTexStyle = initialDeepLink.texStyle || 'vector4k';
+
+      geoChallenge = createGeoChallenge3D({
+        hudMountEl: document.getElementById('geoGameHud'),
+        mapItems: MAP_ITEMS,
+        getStage3d: () => stage3d,
+        findCountryIdAtLatLon,
+        findFeatureForItem,
+        resolveItemLatLon,
+        haversineKm,
+        playSound: playGeoSound,
+        getBestScore: () => passport.bestChallengeScore || 0,
+        onBestScore: (score) => {
+          if (score > (passport.bestChallengeScore || 0)) {
+            passport.bestChallengeScore = score;
+            savePassport();
+          }
+        },
+        onExit: () => {
+          renderViewerMode(getFilteredItems(), { shouldFly: false });
+        }
+      });
+
+      document.getElementById('startGeoGameBtn')?.addEventListener('click', () => {
+        if (!shapesReady()) {
+          showToast('国境データを読み込み中です…少し待ってからお試しください');
+          return;
+        }
+        stopSolarPlayback();
+        stopSpeaking();
+        if (geoChallenge.isActive()) {
+          geoChallenge.stop();
+        } else {
+          state.antipodeMode = false;
+          state.mainMode = 'globe';
+          closePinBottomSheet();
+          geoChallenge.start('easy');
+          scrollToViewerTop();
+        }
+      });
+
+      document.getElementById('copyShareUrlBtn')?.addEventListener('click', async () => {
+        const shareUrl = buildShareUrl(state, stage3d?.texStyle || 'vector4k');
+        try {
+          await navigator.clipboard.writeText(shareUrl);
+          showToast('共有リンクをコピーしました');
+        } catch (_) {
+          window.prompt('このURLをコピーして共有してください', shareUrl);
+        }
+      });
+
+      document.getElementById('exportShareCardBtn')?.addEventListener('click', async () => {
+        const item = MAP_ITEMS.find(i => i.id === state.selectedId) || MAP_ITEMS[0];
+        if (!item || !stage3d) return;
+        const selGeo = resolveItemLatLon(item);
+        const customOrigin = state.originId ? MAP_ITEMS.find(i => i.id === state.originId) : null;
+        const origGeo = customOrigin ? resolveItemLatLon(customOrigin) : { lat: 35.69, lon: 139.69 };
+        const originLabel = customOrigin ? customOrigin.name : '日本（東京）';
+        const isSame = customOrigin ? customOrigin.id === item.id : (item.id === 'jp' || item.id === 'tokyo');
+        const distKm = Math.round(haversineKm(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon));
+        const dirText = isSame ? '出発点' : (customOrigin ? bearingToJaDir(initialBearingDeg(origGeo.lat, origGeo.lon, selGeo.lat, selGeo.lon)) : (item.tokyoDir || '東'));
+        const utc = lonToUtcOffset(item.lonBand);
+        const lt = getLocalTimeForOffset(utc);
+        const feat = item.category === 'country' && shapesReady() ? findFeatureForItem(item) : null;
+        const areaText = feat ? formatArea(featureStats(feat).totalKm2) : '';
+        const readingMeta = extractReadingMeta(item, shapesReady() ? getEnglishCountryName(item) : '');
+        const stageCanvas = stage3d.captureSnapshotCanvas();
+        await exportInfographicPng({
+          stageCanvas,
+          item,
+          readingMeta,
+          originLabel,
+          distText: isSame ? '基準点' : `約${distKm.toLocaleString()} km`,
+          dirText,
+          localTimeText: `${lt.text} ${lt.dayTag}`,
+          timeDiffText: formatJstDiff(utc),
+          coordText: `${selGeo.lat >= 0 ? 'N' : 'S'}${Math.abs(selGeo.lat).toFixed(1)}° ${selGeo.lon >= 0 ? 'E' : 'W'}${Math.abs(selGeo.lon).toFixed(1)}°`,
+          areaText,
+          summary: item.summary,
+          download: true
+        });
+        showToast('図解カード PNG（1200×675）を保存しました');
+      });
+
       quiz50Ctrl = createQuiz50Controller({
         mountEl: document.getElementById('quiz50Container'),
         mapItems: MAP_ITEMS,
@@ -3407,7 +4136,7 @@
       renderLearnThemes();
       quiz50Ctrl.refresh();
       renderQuizPanel();
-      updateAll({ shouldFly: false });
+      updateAll({ shouldFly: Boolean(initialDeepLink.selectedId || initialDeepLink.antipodeMode) });
 
       loadCountryShapes()
         .then(() => {
@@ -4008,6 +4737,7 @@
           searchInput.focus();
         }
         if (e.key === 'Escape') {
+          if (geoChallenge?.isActive()) geoChallenge.stop();
           document.getElementById('settings3dPopover').classList.add('hidden');
           document.getElementById('stageLegendPopover').classList.add('hidden');
           if (document.getElementById('viewer3dStage').classList.contains('stage-3d-fullscreen')) {
@@ -4136,6 +4866,7 @@
       document.getElementById('viewModeBtns').addEventListener('click', (e) => {
         const btn = e.target.closest('.view-mode-btn');
         if (!btn) return;
+        if (btn.dataset.mode === 'desk3d' && geoChallenge?.isActive()) geoChallenge.stop();
         state.mainMode = btn.dataset.mode;
         updateAll({ shouldFly: true });
       });
@@ -4167,6 +4898,7 @@
         }
         stage3d.setTextureStyle(nextObj.key);
         syncTexSegUI(nextObj.key, false);
+        if (deepLinkReady) syncDeepLinkUrl(state, nextObj.key);
       });
 
       document.getElementById('toggleSpinBtn').addEventListener('click', () => {
@@ -4338,6 +5070,15 @@
         document.getElementById('texResBadge').textContent = pack.resolutionLabel;
         stage3d.setTextures(pack);
         texBtn.disabled = false;
+        if (deferredTexStyle === 'satellite4k' && stage3d.textures?.ensureSatellitePack) {
+          syncTexSegUI('satellite4k', true);
+          await stage3d.textures.ensureSatellitePack();
+          stage3d.setTextureStyle('satellite4k');
+          syncTexSegUI('satellite4k', false);
+        }
+        deepLinkReady = true;
+        syncDeepLinkUrl(state, stage3d.texStyle || 'vector4k');
+        stage3d.setJstHours(getBaseJstMinutes() / 60, getCurrentSolarDeclinationDeg());
         const sel = state.selectedId ? (MAP_ITEMS.find(i => i.id === state.selectedId) || null) : null;
         const anchorCountry = sel ? (sel.category === 'country' ? sel : (state.parentCountryId ? MAP_ITEMS.find(i => i.id === state.parentCountryId) : null)) : null;
         stage3d.updateSelection({
